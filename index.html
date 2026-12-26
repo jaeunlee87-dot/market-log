@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weekly Market & Investment Log</title>
+  <style>
+    :root {
+      --navy: #1e3a8a;
+      --navy-dark: #172554;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --up: #dc2626;
+      --down: #2563eb;
+      --flat: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 16px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 18px; margin-bottom: 14px;
+    }
+    .title h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; color: var(--navy-dark); }
+    .title p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .tabs { display: inline-flex; background: #f1f5f9; padding: 3px; border-radius: 8px; }
+    .tab {
+      border: 0; background: transparent; padding: 7px 12px; border-radius: 6px;
+      font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer;
+    }
+    .tab.active { background: var(--navy); color: #fff; }
+    button.btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 7px 11px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    button.btn.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+    input[type="date"] {
+      border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 13px; background: #fff;
+    }
+    .notice {
+      font-size: 12px; color: var(--muted); background: #eff6ff; border: 1px solid #bfdbfe;
+      border-radius: 10px; padding: 9px 13px; margin-bottom: 14px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; margin-bottom: 14px;
+    }
+    .panel-head {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+    }
+    .panel-head h2 { margin: 0; font-size: 16px; color: var(--navy-dark); }
+    .grid-indicators {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+    }
+    @media (max-width: 820px) { .grid-indicators { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .ind-card {
+      border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; background: #fcfdff;
+    }
+    .ind-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+    .ind-name { font-size: 12px; font-weight: 700; color: var(--navy-dark); }
+    .ind-ref { font-size: 11px; color: var(--muted); }
+    .ind-input {
+      width: 100%; border: 1px solid #cbd5e1; border-radius: 7px; padding: 6px 8px;
+      font-size: 15px; font-weight: 700; color: var(--text); background: #fff;
+    }
+    .delta { margin-top: 6px; font-size: 12px; font-weight: 700; min-height: 18px; }
+    .delta.up { color: var(--up); }
+    .delta.down { color: var(--down); }
+    .delta.flat { color: var(--flat); }
+
+    .fg-box {
+      display: grid; grid-template-columns: minmax(240px, 340px) 1fr; gap: 14px; align-items: center;
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: #fcfdff;
+      margin-top: 10px;
+    }
+    @media (max-width: 720px) { .fg-box { grid-template-columns: 1fr; } }
+    .fg-meta label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .fg-meta input {
+      width: 130px; border: 1px solid #cbd5e1; border-radius: 7px; padding: 6px 8px;
+      font-size: 15px; font-weight: 700;
+    }
+
+    .memo-box {
+      width: 100%; min-height: 120px; border: 1px solid #cbd5e1; border-radius: 10px;
+      padding: 12px; font-size: 14px; line-height: 1.5; background: #fff; resize: vertical;
+    }
+    .expense-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .expense-row input { border: 1px solid #cbd5e1; border-radius: 7px; padding: 7px 9px; font-size: 13px; }
+    .expense-row input.desc { flex: 1; }
+    .expense-row input.amt { width: 130px; text-align: right; }
+
+    .weekly-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 960px) { .weekly-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .day-col { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; cursor: pointer; }
+    .day-col-head { background: var(--navy); color: #fff; padding: 7px 8px; font-size: 12px; font-weight: 700; text-align: center; }
+    .day-col-body { padding: 8px; font-size: 11px; display: flex; flex-direction: column; gap: 4px; }
+    .kv { display: flex; justify-content: space-between; gap: 4px; border-bottom: 1px dashed #e2e8f0; padding-bottom: 2px; }
+
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .cal-cell {
+      border: 1px solid var(--border); border-radius: 8px; min-height: 76px; padding: 6px;
+      background: #fff; font-size: 11px; cursor: pointer;
+    }
+    .cal-num { font-weight: 700; margin-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 12px; }
+    th, td { border: 1px solid var(--border); padding: 7px 8px; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    th { background: #f1f5f9; color: var(--navy-dark); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="title">
+        <h1>WEEKLY MARKET &amp; INVESTMENT LOG</h1>
+        <p id="subtitle">주간 시장 동향 &amp; 투자 기록 노트</p>
+      </div>
+      <div class="controls">
+        <div class="tabs">
+          <button class="tab active" data-tab="daily">일간 보기</button>
+          <button class="tab" data-tab="weekly">주간 보기</button>
+          <button class="tab" data-tab="monthly">월간 보기</button>
+        </div>
+        <button class="btn" id="prevDayBtn">&lt;</button>
+        <input type="date" id="datePicker" />
+        <button class="btn" id="nextDayBtn">&gt;</button>
+        <button class="btn" id="exportCsvBtn">CSV</button>
+      </div>
+    </div>
+
+    <div class="notice">
+      <span id="syncStatus">데이터 대기 중 (data/market_data.json 자동 동기화 + 로컬 저장)</span>
+      <span>상승 빨강 / 하락 파랑 · 월 국장=전주 금 · 화 미장=지난 토</span>
+    </div>
+
+    <!-- 일간 보기 -->
+    <section id="view-daily">
+      <div class="panel" id="indicatorsPanel">
+        <div class="panel-head">
+          <h2>Market Indicators</h2>
+          <button class="btn primary" id="syncJsonBtn">종가 자동 반영</button>
+        </div>
+        <div class="grid-indicators" id="indicatorGrid"></div>
+
+        <div class="fg-box" id="fgBox">
+          <svg id="fgGauge" viewBox="0 0 260 145" width="100%" aria-label="Fear and Greed Gauge">
+            <path d="M 20 125 A 110 110 0 0 1 62 39" fill="none" stroke="#ef4444" stroke-width="20" opacity="0.35" />
+            <path d="M 66 36 A 110 110 0 0 1 112 17" fill="none" stroke="#f97316" stroke-width="20" opacity="0.35" />
+            <path d="M 118 16 A 110 110 0 0 1 142 16" fill="none" stroke="#eab308" stroke-width="20" opacity="0.45" />
+            <path d="M 148 17 A 110 110 0 0 1 194 36" fill="none" stroke="#84cc16" stroke-width="20" opacity="0.35" />
+            <path d="M 198 39 A 110 110 0 0 1 240 125" fill="none" stroke="#16a34a" stroke-width="20" opacity="0.35" />
+            <text x="26" y="112" font-size="9" font-weight="700" fill="#475569">EXTREME FEAR</text>
+            <text x="72" y="54" font-size="9" font-weight="700" fill="#475569">FEAR</text>
+            <text x="112" y="34" font-size="9" font-weight="700" fill="#0f172a">NEUTRAL</text>
+            <text x="166" y="54" font-size="9" font-weight="700" fill="#475569">GREED</text>
+            <text x="184" y="112" font-size="9" font-weight="700" fill="#475569">EXTREME GREED</text>
+            <g id="fgNeedle" transform="translate(130, 125) rotate(0)">
+              <polygon points="-4,0 0,-92 4,0" fill="#0f172a" />
+              <circle cx="0" cy="0" r="7" fill="#0f172a" />
+            </g>
+            <text id="fgScoreText" x="130" y="143" text-anchor="middle" font-size="22" font-weight="800" fill="#0f172a">-</text>
+          </svg>
+          <div class="fg-meta">
+            <label for="fgInput">Fear &amp; Greed (0–100)</label>
+            <input type="number" id="fgInput" min="0" max="100" step="1" placeholder="0~100" />
+            <div class="delta" id="fgDelta"></div>
+            <div class="ind-ref" id="fgRef"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="sundayPanel" class="hidden">
+        <div class="panel-head"><h2>Weekly Summary / Notes</h2></div>
+        <textarea class="memo-box" id="sundayMemo" placeholder="이번 주 시장 흐름, 리밸런싱 메모, 다음 주 체크포인트를 적어보세요."></textarea>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>메모</h2></div>
+        <textarea class="memo-box" id="dailyMemo" placeholder="줄칸 없이 자유롭게 기록하세요."></textarea>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>하루 지출</h2>
+          <button class="btn" id="addExpenseBtn">+ 항목 추가</button>
+          <span id="expenseTotal" style="margin-left:auto; font-weight:700; color:var(--navy-dark);">합계: 0원</span>
+        </div>
+        <div id="expenseList"></div>
+      </div>
+    </section>
+
+    <!-- 주간 보기 -->
+    <section id="view-weekly" class="hidden">
+      <div class="panel">
+        <div class="panel-head"><h2 id="weekTitle">주간 보기</h2></div>
+        <div class="weekly-grid" id="weeklyGrid"></div>
+      </div>
+    </section>
+
+    <!-- 월간 보기 -->
+    <section id="view-monthly" class="hidden">
+      <div class="panel">
+        <div class="panel-head"><h2 id="monthTitle">월간 보기</h2></div>
+        <div class="cal-grid" id="monthlyGrid"></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>날짜</th><th>KOSPI</th><th>KRW/USD</th><th>KRX Gold</th>
+                <th>S&amp;P 500</th><th>NASDAQ</th><th>VIX</th><th>F&amp;G</th><th>지출</th>
+              </tr>
+            </thead>
+            <tbody id="monthlyTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'market_investment_log_v1';
+    const KR_KEYS = ['KOSPI', 'KRW_USD', 'KRX_GOLD'];
+    const US_KEYS = ['SP500', 'NASDAQ', 'VIX'];
+    const LABELS = {
+      KOSPI: 'KOSPI', KRW_USD: 'KRW/USD', KRX_GOLD: 'KRX Gold',
+      SP500: 'S&P 500', NASDAQ: 'NASDAQ', VIX: 'VIX', FG: 'Fear & Greed'
+    };
+
+    const state = {
+      date: toIsoDate(new Date()),
+      tab: 'daily',
+      records: loadRecords()
+    };
+
+    function toIsoDate(d) {
+      const copy = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+      return copy.toISOString().slice(0, 10);
+    }
+    function parseDate(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+    function addDays(iso, n) {
+      const d = parseDate(iso);
+      d.setDate(d.getDate() + n);
+      return toIsoDate(d);
+    }
+    function loadRecords() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+      catch { return {}; }
+    }
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
+    }
+    function getRecord(iso) {
+      if (!state.records[iso]) {
+        state.records[iso] = { indicators: {}, expenses: [], memo: '', sundayMemo: '' };
+      }
+      return state.records[iso];
+    }
+
+    function getActiveKeys(dow) {
+      if (dow === 0) return [];
+      if (dow === 1) return [...KR_KEYS];
+      if (dow === 6) return [...US_KEYS, 'FG'];
+      return [...KR_KEYS, ...US_KEYS, 'FG'];
+    }
+
+    function findReferenceDate(iso, key) {
+      const dow = parseDate(iso).getDay();
+      if (dow === 1 && KR_KEYS.includes(key)) {
+        // 월요일 국장 -> 전 주 금요일
+        for (let i = 1; i <= 7; i++) {
+          const cand = addDays(iso, -i);
+          if (parseDate(cand).getDay() === 5 && state.records[cand]?.indicators?.[key] != null) return cand;
+        }
+      }
+      if (dow === 2 && (US_KEYS.includes(key) || key === 'FG')) {
+        // 화요일 미장 -> 지난 토요일
+        for (let i = 1; i <= 7; i++) {
+          const cand = addDays(iso, -i);
+          if (parseDate(cand).getDay() === 6 && state.records[cand]?.indicators?.[key] != null) return cand;
+        }
+      }
+      for (let i = 1; i <= 10; i++) {
+        const cand = addDays(iso, -i);
+        if (state.records[cand]?.indicators?.[key] != null) return cand;
+      }
+      return null;
+    }
+
+    function formatDelta(curr, prev) {
+      if (curr == null || prev == null || curr === '' || prev === '') return { text: '비교값 없음', cls: 'flat' };
+      const c = Number(curr), p = Number(prev);
+      if (!Number.isFinite(c) || !Number.isFinite(p) || p === 0) return { text: '비교값 없음', cls: 'flat' };
+      const diff = c - p;
+      const pct = (diff / p) * 100;
+      const sign = diff > 0 ? '▲ +' : diff < 0 ? '▼ ' : '';
+      const cls = diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat';
+      return { text: `${sign}${diff.toFixed(2)} (${diff >= 0 ? '+' : ''}${pct.toFixed(2)}%)`, cls };
+    }
+
+    function render() {
+      const iso = state.date;
+      const d = parseDate(iso);
+      const dow = d.getDay();
+      document.getElementById('datePicker').value = iso;
+
+      document.querySelectorAll('.tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === state.tab);
+      });
+      document.getElementById('view-daily').classList.toggle('hidden', state.tab !== 'daily');
+      document.getElementById('view-weekly').classList.toggle('hidden', state.tab !== 'weekly');
+      document.getElementById('view-monthly').classList.toggle('hidden', state.tab !== 'monthly');
+
+      const rec = getRecord(iso);
+      const keys = getActiveKeys(dow);
+      const showFG = keys.includes('FG');
+      const gridKeys = keys.filter(k => k !== 'FG');
+
+      document.getElementById('indicatorsPanel').classList.toggle('hidden', dow === 0);
+      document.getElementById('sundayPanel').classList.toggle('hidden', dow !== 0);
+
+      const grid = document.getElementById('indicatorGrid');
+      grid.innerHTML = '';
+      gridKeys.forEach(key => {
+        const refDate = findReferenceDate(iso, key);
+        const refVal = refDate ? state.records[refDate]?.indicators?.[key] : null;
+        const currVal = rec.indicators[key] ?? '';
+        const delta = formatDelta(currVal === '' ? null : currVal, refVal);
+
+        const card = document.createElement('div');
+        card.className = 'ind-card';
+        card.innerHTML = `
+          <div class="ind-top">
+            <span class="ind-name">${LABELS[key]}</span>
+            <span class="ind-ref">${refDate ? `기준 ${refDate.slice(5)}` : '기준 없음'}</span>
+          </div>
+          <input class="ind-input" type="number" step="any" value="${currVal}" placeholder="종가 입력" />
+          <div class="delta ${delta.cls}">${delta.text}</div>
+        `;
+        card.querySelector('input').addEventListener('input', (e) => {
+          const v = e.target.value;
+          rec.indicators[key] = v === '' ? null : Number(v);
+          saveRecords();
+          render();
+        });
+        grid.appendChild(card);
+      });
+
+      const fgBox = document.getElementById('fgBox');
+      fgBox.classList.toggle('hidden', !showFG);
+      if (showFG) {
+        const fgVal = rec.indicators.FG ?? '';
+        const refDate = findReferenceDate(iso, 'FG');
+        const refVal = refDate ? state.records[refDate]?.indicators?.FG : null;
+        const delta = formatDelta(fgVal === '' ? null : fgVal, refVal);
+        const fgInput = document.getElementById('fgInput');
+        fgInput.value = fgVal;
+        fgInput.oninput = (e) => {
+          const v = e.target.value;
+          rec.indicators.FG = v === '' ? null : Math.max(0, Math.min(100, Number(v)));
+          saveRecords();
+          render();
+        };
+        const num = fgVal === '' ? null : Number(fgVal);
+        const angle = num == null ? 0 : ((num / 100) * 180 - 90);
+        document.getElementById('fgNeedle').setAttribute('transform', `translate(130, 125) rotate(${angle.toFixed(1)})`);
+        document.getElementById('fgScoreText').textContent = num == null ? '-' : String(Math.round(num));
+        const fgDelta = document.getElementById('fgDelta');
+        fgDelta.textContent = delta.text;
+        fgDelta.className = `delta ${delta.cls}`;
+        document.getElementById('fgRef').textContent = refDate ? `기준 ${refDate.slice(5)}` : '기준 없음';
+      }
+
+      document.getElementById('dailyMemo').value = rec.memo || '';
+      document.getElementById('dailyMemo').oninput = (e) => { rec.memo = e.target.value; saveRecords(); };
+      document.getElementById('sundayMemo').value = rec.sundayMemo || '';
+      document.getElementById('sundayMemo').oninput = (e) => { rec.sundayMemo = e.target.value; saveRecords(); };
+
+      renderExpenses(rec);
+      if (state.tab === 'weekly') renderWeekly();
+      if (state.tab === 'monthly') renderMonthly();
+    }
+
+    function renderExpenses(rec) {
+      const list = document.getElementById('expenseList');
+      list.innerHTML = '';
+      let total = 0;
+      (rec.expenses || []).forEach((item, idx) => {
+        total += Number(item.amount || 0);
+        const row = document.createElement('div');
+        row.className = 'expense-row';
+        row.innerHTML = `
+          <input class="desc" type="text" value="${item.desc || ''}" placeholder="지출 내역" />
+          <input class="amt" type="number" value="${item.amount ?? ''}" placeholder="금액" />
+          <button class="btn">삭제</button>
+        `;
+        row.querySelector('.desc').oninput = (e) => { item.desc = e.target.value; saveRecords(); };
+        row.querySelector('.amt').oninput = (e) => { item.amount = e.target.value === '' ? 0 : Number(e.target.value); saveRecords(); renderExpenses(rec); };
+        row.querySelector('button').onclick = () => { rec.expenses.splice(idx, 1); saveRecords(); renderExpenses(rec); };
+        list.appendChild(row);
+      });
+      document.getElementById('expenseTotal').textContent = `합계: ${total.toLocaleString()}원`;
+    }
+
+    function renderWeekly() {
+      const d = parseDate(state.date);
+      const mondayOffset = (d.getDay() + 6) % 7;
+      const monday = addDays(state.date, -mondayOffset);
+      const labels = ['월', '화', '수', '목', '금', '토', '일'];
+      document.getElementById('weekTitle').textContent = `주간 보기 (${monday} ~ ${addDays(monday, 6)})`;
+      const grid = document.getElementById('weeklyGrid');
+      grid.innerHTML = '';
+      for (let i = 0; i < 7; i++) {
+        const dayIso = addDays(monday, i);
+        const r = state.records[dayIso]?.indicators || {};
+        const exp = (state.records[dayIso]?.expenses || []).reduce((s, x) => s + Number(x.amount || 0), 0);
+        const col = document.createElement('div');
+        col.className = 'day-col';
+        col.innerHTML = `
+          <div class="day-col-head">${labels[i]} (${dayIso.slice(5)})</div>
+          <div class="day-col-body">
+            ${Object.keys(LABELS).map(k => `<div class="kv"><span>${LABELS[k]}</span><span>${r[k] ?? '-'}</span></div>`).join('')}
+            <div class="kv"><span>지출</span><span>${exp.toLocaleString()}</span></div>
+          </div>
+        `;
+        col.onclick = () => { state.date = dayIso; state.tab = 'daily'; render(); };
+        grid.appendChild(col);
+      }
+    }
+
+    function renderMonthly() {
+      const d = parseDate(state.date);
+      const y = d.getFullYear(), m = d.getMonth();
+      document.getElementById('monthTitle').textContent = `${y}년 ${m + 1}월 기록`;
+      const firstDow = (new Date(y, m, 1).getDay() + 6) % 7;
+      const lastDay = new Date(y, m + 1, 0).getDate();
+      const grid = document.getElementById('monthlyGrid');
+      grid.innerHTML = '';
+      for (let i = 0; i < firstDow; i++) grid.appendChild(document.createElement('div'));
+      const tbody = document.getElementById('monthlyTableBody');
+      tbody.innerHTML = '';
+
+      for (let day = 1; day <= lastDay; day++) {
+        const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const rec = state.records[iso] || {};
+        const ind = rec.indicators || {};
+        const exp = (rec.expenses || []).reduce((s, x) => s + Number(x.amount || 0), 0);
+        const cell = document.createElement('div');
+        cell.className = 'cal-cell';
+        cell.innerHTML = `<div class="cal-num">${day}</div><div>${ind.KOSPI ? `K ${ind.KOSPI}` : ''}</div><div>${ind.SP500 ? `S ${ind.SP500}` : ''}</div>`;
+        cell.onclick = () => { state.date = iso; state.tab = 'daily'; render(); };
+        grid.appendChild(cell);
+
+        if (Object.keys(ind).length || exp > 0) {
+          tbody.innerHTML += `<tr>
+            <td>${iso}</td><td>${ind.KOSPI ?? '-'}</td><td>${ind.KRW_USD ?? '-'}</td><td>${ind.KRX_GOLD ?? '-'}</td>
+            <td>${ind.SP500 ?? '-'}</td><td>${ind.NASDAQ ?? '-'}</td><td>${ind.VIX ?? '-'}</td><td>${ind.FG ?? '-'}</td>
+            <td>${exp.toLocaleString()}</td>
+          </tr>`;
+        }
+      }
+    }
+
+    async function syncFromJson() {
+      const status = document.getElementById('syncStatus');
+      try {
+        const res = await fetch(`./data/market_data.json?t=${Date.now()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const payload = await res.json();
+        const entries = payload.records || {};
+        Object.entries(entries).forEach(([iso, data]) => {
+          const rec = getRecord(iso);
+          rec.indicators = { ...(data.indicators || {}), ...rec.indicators };
+          if (data.indicators) {
+            // 자동 수집된 값으로 빈칸 또는 덮어쓰기 반영
+            rec.indicators = { ...rec.indicators, ...data.indicators };
+          }
+        });
+        saveRecords();
+        status.textContent = `자동 반영 완료 (갱신: ${payload.updated_at || 'JSON'})`;
+        render();
+      } catch (err) {
+        status.textContent = `JSON 미연결(${err.message}) — 로컬 저장소/수동 입력 모드로 동작 중`;
+      }
+    }
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.onclick = () => { state.tab = btn.dataset.tab; render(); };
+    });
+    document.getElementById('datePicker').onchange = (e) => { if (e.target.value) { state.date = e.target.value; render(); } };
+    document.getElementById('prevDayBtn').onclick = () => { state.date = addDays(state.date, -1); render(); };
+    document.getElementById('nextDayBtn').onclick = () => { state.date = addDays(state.date, 1); render(); };
+    document.getElementById('syncJsonBtn').onclick = syncFromJson;
+    document.getElementById('addExpenseBtn').onclick = () => {
+      const rec = getRecord(state.date);
+      rec.expenses.push({ desc: '', amount: 0 });
+      saveRecords();
+      renderExpenses(rec);
+    };
+    document.getElementById('exportCsvBtn').onclick = () => {
+      const rows = [['date', 'KOSPI', 'KRW_USD', 'KRX_GOLD', 'SP500', 'NASDAQ', 'VIX', 'FG', 'expense_total', 'memo']];
+      Object.keys(state.records).sort().forEach(iso => {
+        const r = state.records[iso];
+        const i = r.indicators || {};
+        const exp = (r.expenses || []).reduce((s, x) => s + Number(x.amount || 0), 0);
+        rows.push([iso, i.KOSPI ?? '', i.KRW_USD ?? '', i.KRX_GOLD ?? '', i.SP500 ?? '', i.NASDAQ ?? '', i.VIX ?? '', i.FG ?? '', exp, `"${(r.memo || '').replace(/"/g, '""')}"`]);
+      });
+      const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'market_investment_log.csv';
+      a.click();
+    };
+
+    render();
+    syncFromJson();
+  </script>
+</body>
+</html>
