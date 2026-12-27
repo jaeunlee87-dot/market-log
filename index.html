@@ -16,6 +16,7 @@
       --up: #d62828;
       --down: #1d63b8;
       --closed: #7a8694;
+      --badge-bg: #e7eef8;
       --radius: 14px;
     }
     * { box-sizing: border-box; min-width: 0; }
@@ -27,207 +28,130 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
       overflow-x: hidden;
     }
-    .wrap {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 14px;
-    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 14px; }
     .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 12px 14px;
-      margin-bottom: 10px;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 12px 14px; margin-bottom: 10px;
     }
     .brand h1 { margin: 0; font-size: 18px; letter-spacing: .2px; color: var(--navy); }
     .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     button, input[type="date"], input[type="text"], input[type="number"], textarea {
-      font: inherit;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: #fff;
-      color: var(--text);
+      font: inherit; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--text);
     }
-    button {
-      padding: 8px 12px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 13px;
-    }
+    button { padding: 8px 12px; cursor: pointer; font-weight: 600; font-size: 13px; }
     button.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
     button.active { background: var(--navy-2); color: #fff; border-color: var(--navy-2); }
     input[type="date"] { padding: 7px 10px; font-size: 13px; }
 
     .status-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 16px;
-      justify-content: space-between;
-      background: #eef3fa;
-      border: 1px solid #cdd9ea;
-      border-radius: 12px;
-      padding: 9px 13px;
-      font-size: 12px;
-      color: var(--navy);
-      margin-bottom: 12px;
+      display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between;
+      background: #eef3fa; border: 1px solid #cdd9ea; border-radius: 12px;
+      padding: 9px 13px; font-size: 12px; color: var(--navy); margin-bottom: 12px;
     }
-
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
+    .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
     .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 14px;
-      margin-bottom: 12px;
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 14px; margin-bottom: 12px;
     }
     .card-head {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      justify-content: space-between;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
       margin-bottom: 10px;
     }
     .card-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--navy); }
 
-    .indicators-grid {
+    /* 1. 일간 지수 한 화면 카드 */
+    .snap-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
+      margin-bottom: 10px;
     }
-    .ind-box {
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 11px;
-      background: #fafbfd;
+    @media (max-width: 780px) {
+      .snap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    .ind-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin-bottom: 6px; }
-    .ind-name { font-weight: 700; color: var(--navy); }
-    .ind-ref { color: var(--muted); text-align: right; }
-    .ind-box input { width: 100%; padding: 8px 10px; font-size: 14px; }
-    .ind-delta { margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .snap-card {
+      border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff;
+    }
+    .snap-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+    .snap-name { font-size: 13px; font-weight: 700; color: var(--text); }
+    .mkt-badge {
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+      background: var(--badge-bg); color: var(--navy-2);
+    }
+    .snap-val { font-size: 22px; font-weight: 800; letter-spacing: -.3px; color: var(--text); font-variant-numeric: tabular-nums; }
+    .snap-delta { margin-top: 4px; font-size: 12px; font-weight: 700; }
+
+    .fg-card {
+      border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #fff; margin-bottom: 10px;
+    }
+    .fg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .fg-badge {
+      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 6px;
+      background: #eef1f5; color: #3c4856;
+    }
+    .gauge-wrap { display: flex; flex-direction: column; align-items: center; }
+    .gauge-svg { width: 100%; max-width: 300px; height: auto; display: block; }
+    .gauge-score { margin-top: -28px; font-size: 24px; font-weight: 800; color: var(--text); }
+
+    details.edit-drawer {
+      border: 1px dashed var(--line); border-radius: 12px; padding: 10px 12px; background: #fafbfd;
+    }
+    details.edit-drawer > summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--navy); }
+    .edit-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-top: 10px;
+    }
+    .edit-cell { border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: #fff; }
+    .edit-cell label.title { display: block; font-size: 11px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+    .edit-cell input[type="number"] { width: 100%; padding: 6px 8px; font-size: 13px; }
+    .edit-cell .closed-chk { display: flex; align-items: center; gap: 4px; margin-top: 5px; font-size: 11px; color: var(--muted); }
+
     .up { color: var(--up); }
     .down { color: var(--down); }
     .closed { color: var(--closed); }
 
-    .fg-wrap {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 180px;
-      gap: 14px;
-      align-items: center;
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--line);
-    }
-    @media (max-width: 640px) {
-      .fg-wrap { grid-template-columns: minmax(0, 1fr); }
-    }
-
-    textarea {
-      width: 100%;
-      min-height: 92px;
-      padding: 10px 12px;
-      resize: vertical;
-    }
-
+    textarea { width: 100%; min-height: 92px; padding: 10px 12px; resize: vertical; }
     .expense-row {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(110px, 150px) auto;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 8px;
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, 150px) auto;
+      gap: 8px; align-items: center; margin-bottom: 8px;
     }
     @media (max-width: 520px) {
-      .expense-row {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      }
+      .expense-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
       .expense-row .del-btn { grid-column: 1 / -1; justify-self: end; }
     }
     .expense-row input { width: 100%; padding: 9px 10px; }
 
-    .weekly-summary-banner {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 10px;
-      background: #f5f8fd;
-      border: 1px solid #c7d5e8;
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 12px;
-    }
-    .stat-chip .k { font-size: 11px; color: var(--muted); }
-    .stat-chip .v { font-size: 16px; font-weight: 700; color: var(--navy); margin-top: 2px; }
-
-    .week-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 10px;
-    }
-    .day-card {
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 11px;
-      background: #fff;
-    }
-    .day-card-head {
-      background: var(--navy);
-      color: #fff;
-      border-radius: 8px;
-      padding: 7px 10px;
-      font-size: 13px;
-      font-weight: 700;
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 8px;
-    }
-    .kv {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 5px 0;
-      border-bottom: 1px dashed #e6ecf3;
-      font-size: 12px;
-    }
-    .kv:last-child { border-bottom: 0; }
-
-    .summary-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-    .summary-table th, .summary-table td {
-      padding: 8px 6px;
-      border-bottom: 1px solid var(--line);
-      text-align: left;
-    }
+    /* 주간·월간 */
+    .summary-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .summary-table th, .summary-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
     .summary-table th { color: var(--muted); font-weight: 600; }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
     .note-badge {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: #eef3fa;
-      color: var(--navy);
-      font-size: 12px;
-      font-weight: 600;
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      background: #eef3fa; color: var(--navy); font-size: 12px; font-weight: 600;
     }
+    .week-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .day-card { border: 1px solid var(--line); border-radius: 12px; padding: 11px; background: #fff; }
+    .day-card-head {
+      background: var(--navy); color: #fff; border-radius: 8px; padding: 7px 10px;
+      font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; margin-bottom: 8px;
+    }
+    .kv { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #e6ecf3; font-size: 12px; }
+    .kv:last-child { border-bottom: 0; }
+    .weekly-expense-total { font-size: 20px; font-weight: 800; color: var(--navy); }
+
+    /* 3. 월간 달력 */
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .cal-dow { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 0; }
+    .cal-day {
+      border: 1px solid var(--line); border-radius: 10px; min-height: 62px; padding: 6px;
+      background: #fff; text-align: left; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .cal-day.empty { background: transparent; border-color: transparent; cursor: default; }
+    .cal-day.selected { border-color: var(--navy); box-shadow: 0 0 0 2px rgba(22, 50, 91, .16); }
+    .cal-day .d-num { font-size: 12px; font-weight: 700; color: var(--navy); }
+    .cal-day .d-sub { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   </style>
 </head>
 <body>
@@ -264,13 +188,12 @@
     const STORAGE_KEY = 'market_log_state_v2';
     const ALL_KEYS = ['KOSPI', 'KRW_USD', 'KRX_GOLD', 'SP500', 'NASDAQ', 'VIX', 'FG'];
     const LABELS = {
-      KOSPI: 'KOSPI',
-      KRW_USD: 'KRW/USD',
-      KRX_GOLD: 'KRX Gold',
-      SP500: 'S&P 500',
-      NASDAQ: 'NASDAQ',
-      VIX: 'VIX',
-      FG: 'Fear & Greed'
+      KOSPI: 'KOSPI', KRW_USD: 'KRW/USD', KRX_GOLD: 'KRX Gold',
+      SP500: 'S&P 500', NASDAQ: 'NASDAQ', VIX: 'VIX', FG: 'Fear & Greed'
+    };
+    const MARKET_TAG = {
+      KOSPI: 'KR', KRW_USD: 'FX', KRX_GOLD: 'KR',
+      SP500: 'US', NASDAQ: 'US', VIX: 'US'
     };
     const KR_KEYS = ['KOSPI', 'KRW_USD', 'KRX_GOLD'];
     const US_KEYS = ['SP500', 'NASDAQ', 'VIX', 'FG'];
@@ -286,15 +209,10 @@
       } catch (_) {}
       return { days: {} };
     }
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 
     function toIsoDate(d) {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
     function parseIsoDate(str) {
       const [y, m, d] = str.split('-').map(Number);
@@ -305,24 +223,18 @@
       d.setDate(d.getDate() + delta);
       return toIsoDate(d);
     }
-    function getDow(str) {
-      return parseIsoDate(str).getDay(); // 0=일, 1=월, ..., 6=토
-    }
+    function getDow(str) { return parseIsoDate(str).getDay(); }
     function keysForDow(dow) {
-      if (dow === 0) return []; // 일요일: 기록 없음
-      if (dow === 1) return KR_KEYS; // 월요일: 국장
-      if (dow === 6) return US_KEYS; // 토요일: 미장
-      return ALL_KEYS; // 화~금: 전체
+      if (dow === 0) return [];
+      if (dow === 1) return KR_KEYS;
+      if (dow === 6) return US_KEYS;
+      return ALL_KEYS;
     }
 
     function ensureDay(dateStr) {
       if (!state.days[dateStr]) {
         state.days[dateStr] = {
-          values: {},
-          closed: {},
-          expenses: [{ name: '', amount: 0 }],
-          memo: '',
-          weeklyNote: ''
+          values: {}, closed: {}, expenses: [{ name: '', amount: 0 }], memo: '', weeklyNote: ''
         };
       }
       return state.days[dateStr];
@@ -342,22 +254,11 @@
       return null;
     }
 
-    function isClosed(dateStr, key) {
-      if (state.days[dateStr]?.closed?.[key]) return true;
-      const dow = getDow(dateStr);
-      if (dow === 0) return true;
-      if (dow === 1 && US_KEYS.includes(key)) return true;
-      if (dow === 6 && KR_KEYS.includes(key)) return true;
-      return getMergedValue(dateStr, key) === null;
-    }
-
     function findPrevTradingValue(dateStr, key) {
       let cur = addDays(dateStr, -1);
       for (let i = 0; i < 14; i++) {
         const val = getMergedValue(cur, key);
-        if (val !== null && !state.days[cur]?.closed?.[key]) {
-          return { date: cur, value: val };
-        }
+        if (val !== null && !state.days[cur]?.closed?.[key]) return { date: cur, value: val };
         cur = addDays(cur, -1);
       }
       return null;
@@ -366,58 +267,51 @@
     function calcDeltaText(dateStr, key) {
       const cur = getMergedValue(dateStr, key);
       if (cur === null || state.days[dateStr]?.closed?.[key]) {
-        return { text: '휴장', cls: 'closed', ref: '휴장' };
+        return { text: '휴장', cls: 'closed', symbol: '', ref: '휴장' };
       }
       const prev = findPrevTradingValue(dateStr, key);
-      if (!prev) return { text: '기준 없음', cls: '', ref: '기준 없음' };
+      if (!prev) return { text: '기준 없음', cls: '', symbol: '', ref: '기준 없음' };
       const diff = cur - prev.value;
       const pct = prev.value !== 0 ? (diff / prev.value) * 100 : 0;
       const sign = diff > 0 ? '+' : '';
       const cls = diff > 0 ? 'up' : diff < 0 ? 'down' : '';
+      const symbol = diff > 0 ? '▲ ' : diff < 0 ? '▼ ' : '';
       return {
-        text: `${sign}${diff.toFixed(2)} (${sign}${pct.toFixed(2)}%)`,
+        text: `${symbol}${sign}${diff.toFixed(2)} (${sign}${pct.toFixed(2)}%)`,
         cls,
-        ref: `직전 ${prev.date.slice(5)} 대비`
+        ref: `${prev.date.slice(5)} 대비`
       };
     }
 
     function getExpenseTotal(dateStr) {
-      const list = state.days[dateStr]?.expenses || [];
-      return list.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+      return (state.days[dateStr]?.expenses || []).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
     }
 
     function getWeekDates(dateStr) {
       const dow = getDow(dateStr);
-      const mondayOffset = dow === 0 ? -6 : 1 - dow;
-      const monday = addDays(dateStr, mondayOffset);
+      const monday = addDays(dateStr, dow === 0 ? -6 : 1 - dow);
       return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
     }
 
     function getMonthDates(dateStr) {
       const d = parseIsoDate(dateStr);
-      const y = d.getFullYear();
-      const m = d.getMonth();
+      const y = d.getFullYear(), m = d.getMonth();
       const lastDay = new Date(y, m + 1, 0).getDate();
-      return Array.from({ length: lastDay }, (_, i) =>
-        toIsoDate(new Date(y, m, i + 1))
-      );
+      return Array.from({ length: lastDay }, (_, i) => toIsoDate(new Date(y, m, i + 1)));
     }
 
     function summarizeRange(dates) {
       let expenseSum = 0;
       const indices = {};
       ALL_KEYS.forEach(k => {
-        const series = dates
-          .map(dt => ({ date: dt, val: getMergedValue(dt, k) }))
-          .filter(x => x.val !== null);
+        const series = dates.map(dt => ({ date: dt, val: getMergedValue(dt, k) })).filter(x => x.val !== null);
         if (series.length >= 1) {
-          const first = series[0];
-          const last = series[series.length - 1];
+          const first = series[0], last = series[series.length - 1];
           const diff = last.val - first.val;
           const pct = first.val !== 0 ? (diff / first.val) * 100 : 0;
           const high = Math.max(...series.map(x => x.val));
           const low = Math.min(...series.map(x => x.val));
-          indices[k] = { first, last, diff, pct, high, low, count: series.length };
+          indices[k] = { first, last, diff, pct, high, low };
         } else {
           indices[k] = null;
         }
@@ -426,13 +320,54 @@
       return { expenseSum, indices };
     }
 
+    function fgLabel(score) {
+      if (score === null || score === undefined || Number.isNaN(score)) return 'NO DATA';
+      if (score < 25) return 'EXTREME FEAR';
+      if (score < 45) return 'FEAR';
+      if (score <= 55) return 'NEUTRAL';
+      if (score <= 75) return 'GREED';
+      return 'EXTREME GREED';
+    }
+
+    function renderGaugeSvg(score) {
+      const clamped = score === null ? 50 : Math.max(0, Math.min(100, score));
+      const angleDeg = -90 + (clamped / 100) * 180;
+      const rad = (angleDeg * Math.PI) / 180;
+      const cx = 150, cy = 135, r = 100;
+      const nx = cx + r * Math.sin(rad);
+      const ny = cy - r * Math.cos(rad);
+      const segs = [
+        { a0: -180, a1: -144, color: '#d97777', label: 'EXTREME FEAR' },
+        { a0: -144, a1: -108, color: '#e5a97c', label: 'FEAR' },
+        { a0: -108, a1: -72,  color: '#dce2eb', label: 'NEUTRAL' },
+        { a0: -72,  a1: -36,  color: '#a3c8a8', label: 'GREED' },
+        { a0: -36,  a1: 0,    color: '#6fb38a', label: 'EXTREME GREED' }
+      ];
+      const arcPath = (a0, a1, rIn, rOut) => {
+        const p = (deg, radV) => {
+          const t = (deg * Math.PI) / 180;
+          return [cx + radV * Math.cos(t), cy + radV * Math.sin(t)];
+        };
+        const [x1, y1] = p(a0, rOut), [x2, y2] = p(a1, rOut);
+        const [x3, y3] = p(a1, rIn),  [x4, y4] = p(a0, rIn);
+        return `M ${x1} ${y1} A ${rOut} ${rOut} 0 0 1 ${x2} ${y2} L ${x3} ${y3} A ${rIn} ${rIn} 0 0 0 ${x4} ${y4} Z`;
+      };
+      return `
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 300 155" aria-hidden="true">
+            ${segs.map(s => `<path d="${arcPath(s.a0 + 1, s.a1 - 1, 66, 118)}" fill="${s.color}" opacity="0.9"></path>`).join('')}
+            <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#16202a" stroke-width="4" stroke-linecap="round" />
+            <circle cx="${cx}" cy="${cy}" r="7" fill="#16202a" />
+          </svg>
+          <div class="gauge-score">${score === null ? '-' : score}</div>
+        </div>
+      `;
+    }
+
     function render() {
       const dateStr = document.getElementById('dateInput').value;
       ensureDay(dateStr);
-
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.view === currentView);
-      });
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.view === currentView));
 
       const app = document.getElementById('appContent');
       if (currentView === 'daily') app.innerHTML = renderDaily(dateStr);
@@ -448,40 +383,53 @@
       const activeKeys = keysForDow(dow);
       const totalExpense = getExpenseTotal(dateStr);
 
-      const indicatorsHtml = dow === 0
+      const cardsHtml = dow === 0
         ? `<div class="note-badge">일요일은 시장 기록을 숨김 처리합니다 (회고·메모 전용)</div>`
-        : `<div class="indicators-grid">${activeKeys.map(k => {
-            const val = getMergedValue(dateStr, k);
-            const delta = calcDeltaText(dateStr, k);
-            const closedChecked = day.closed?.[k] ? 'checked' : '';
+        : `
+          <div class="snap-grid">
+            ${activeKeys.filter(k => k !== 'FG').map(k => {
+              const val = getMergedValue(dateStr, k);
+              const delta = calcDeltaText(dateStr, k);
+              const valDisp = (val === null || day.closed?.[k]) ? '휴장' : val.toLocaleString(undefined, { maximumFractionDigits: 2 });
+              return `
+                <div class="snap-card">
+                  <div class="snap-top">
+                    <span class="snap-name">${LABELS[k]}</span>
+                    <span class="mkt-badge">${MARKET_TAG[k] || ''}</span>
+                  </div>
+                  <div class="snap-val ${valDisp === '휴장' ? 'closed' : ''}">${valDisp}</div>
+                  <div class="snap-delta ${delta.cls}">${delta.text} <span style="font-weight:500;color:var(--muted);">(${delta.ref})</span></div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          ${dow === 1 ? '' : (() => {
+            const fgVal = getMergedValue(dateStr, 'FG');
+            const fgDelta = calcDeltaText(dateStr, 'FG');
             return `
-              <div class="ind-box">
-                <div class="ind-top">
-                  <span class="ind-name">${LABELS[k]}</span>
-                  <span class="ind-ref">${delta.ref}</span>
+              <div class="fg-card">
+                <div class="fg-head">
+                  <span class="snap-name">Fear &amp; Greed</span>
+                  <span class="fg-badge">${fgLabel(fgVal)}</span>
                 </div>
-                <input type="number" step="any" data-ind="${k}" value="${val ?? ''}" placeholder="종가 입력" />
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
-                  <span class="ind-delta ${delta.cls}">${delta.text}</span>
-                  <label style="font-size:11px;color:var(--muted);">
-                    <input type="checkbox" data-closed="${k}" ${closedChecked} /> 휴장
-                  </label>
-                </div>
+                ${renderGaugeSvg(fgVal)}
+                <div class="snap-delta ${fgDelta.cls}" style="text-align:center;">${fgDelta.text} (${fgDelta.ref})</div>
               </div>
             `;
-          }).join('')}</div>`;
+          })()}
+        `;
 
-      const fgVal = getMergedValue(dateStr, 'FG');
-      const fgDelta = calcDeltaText(dateStr, 'FG');
-      const fgHtml = dow === 1 ? '' : `
-        <div class="fg-wrap">
-          <div>
-            <div class="card-title" style="margin-bottom:4px;">Fear &amp; Greed Index</div>
-            <div class="ind-delta ${fgDelta.cls}">${fgDelta.ref} · ${fgDelta.text}</div>
+      const editCells = ALL_KEYS.map(k => {
+        const val = getMergedValue(dateStr, k);
+        const closedChecked = day.closed?.[k] ? 'checked' : '';
+        return `
+          <div class="edit-cell">
+            <label class="title">${LABELS[k]}</label>
+            <input type="number" step="any" data-ind="${k}" value="${val ?? ''}" placeholder="종가 입력" />
+            <label class="closed-chk"><input type="checkbox" data-closed="${k}" ${closedChecked} /> 휴장</label>
           </div>
-          <input type="number" min="0" max="100" data-ind="FG" value="${fgVal ?? ''}" placeholder="0~100" style="padding:9px 10px;" />
-        </div>
-      `;
+        `;
+      }).join('');
 
       const expensesHtml = (day.expenses || []).map((ex, idx) => `
         <div class="expense-row">
@@ -497,21 +445,20 @@
             <h2 class="card-title">Market Indicators (${dateStr})</h2>
             <button type="button" class="primary" id="autoSyncBtn">종가 자동 반영</button>
           </div>
-          ${indicatorsHtml}
-          ${fgHtml}
+          ${cardsHtml}
+          <details class="edit-drawer">
+            <summary>종가 직접 입력 / 휴장 체크</summary>
+            <div class="edit-grid">${editCells}</div>
+          </details>
         </div>
 
         <div class="card">
-          <div class="card-head">
-            <h2 class="card-title">Weekly Summary / Notes</h2>
-          </div>
+          <div class="card-head"><h2 class="card-title">Weekly Summary / Notes</h2></div>
           <textarea id="weeklyNoteInput" placeholder="이번 주 시장 흐름, 리밸런싱 메모, 다음 주 체크포인트를 적어보세요.">${escapeHtml(day.weeklyNote || '')}</textarea>
         </div>
 
         <div class="card">
-          <div class="card-head">
-            <h2 class="card-title">메모</h2>
-          </div>
+          <div class="card-head"><h2 class="card-title">메모</h2></div>
           <textarea id="memoInput" placeholder="줄칸 없이 자유롭게 기록하세요.">${escapeHtml(day.memo || '')}</textarea>
         </div>
 
@@ -555,15 +502,12 @@
         const rows = keys.map(k => {
           const val = getMergedValue(dt, k);
           const delta = calcDeltaText(dt, k);
-          const valStr = val === null || state.days[dt]?.closed?.[k] ? '휴장' : val.toLocaleString();
+          const valStr = (val === null || state.days[dt]?.closed?.[k]) ? '휴장' : val.toLocaleString();
           return `<div class="kv"><span>${LABELS[k]}</span><span class="${delta.cls}">${valStr}</span></div>`;
         }).join('');
         return `
           <div class="day-card">
-            <div class="day-card-head">
-              <span>${dayNames[dow]}요일</span>
-              <span>${dt.slice(5)}</span>
-            </div>
+            <div class="day-card-head"><span>${dayNames[dow]}요일</span><span>${dt.slice(5)}</span></div>
             ${rows}
             <div class="kv"><strong>지출</strong><strong>${getExpenseTotal(dt).toLocaleString('ko-KR')}원</strong></div>
           </div>
@@ -573,25 +517,13 @@
       return `
         <div class="card">
           <div class="card-head">
-            <h2 class="card-title">주간 총합계 (${week[0]} ~ ${week[6]})</h2>
-            <span class="note-badge">일요일 제외 · 주간 지출 ${summary.expenseSum.toLocaleString('ko-KR')}원</span>
-          </div>
-          <div class="weekly-summary-banner">
-            <div class="stat-chip"><div class="k">주간 지출 합계</div><div class="v">${summary.expenseSum.toLocaleString('ko-KR')}원</div></div>
-            <div class="stat-chip"><div class="k">KOSPI 주간 등락</div><div class="v">${formatRangeChip(summary.indices.KOSPI)}</div></div>
-            <div class="stat-chip"><div class="k">S&amp;P 500 주간 등락</div><div class="v">${formatRangeChip(summary.indices.SP500)}</div></div>
-            <div class="stat-chip"><div class="k">NASDAQ 주간 등락</div><div class="v">${formatRangeChip(summary.indices.NASDAQ)}</div></div>
+            <h2 class="card-title">주간 지수 등락폭 (${week[0]} ~ ${week[6]})</h2>
+            <span class="note-badge">7개 지표 전체</span>
           </div>
           <div style="overflow-x:auto;">
             <table class="summary-table">
               <thead>
-                <tr>
-                  <th>지수</th>
-                  <th class="num">주초(시작)</th>
-                  <th class="num">주말(끝)</th>
-                  <th class="num">주간 등락폭</th>
-                  <th class="num">최저 ~ 최고</th>
-                </tr>
+                <tr><th>지수</th><th class="num">주초</th><th class="num">주말</th><th class="num">등락폭</th><th class="num">최저 ~ 최고</th></tr>
               </thead>
               <tbody>${rangeRows}</tbody>
             </table>
@@ -600,17 +532,41 @@
 
         <div class="card">
           <div class="card-head">
-            <h2 class="card-title">요일별 기록 (월=국장 · 화~금=전체 · 토=미장)</h2>
+            <h2 class="card-title">주간 지출 합계</h2>
+            <span class="weekly-expense-total">${summary.expenseSum.toLocaleString('ko-KR')}원</span>
           </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">요일별 기록 (월=국장 · 화~금=전체 · 토=미장)</h2></div>
           <div class="week-grid">${dayCards}</div>
         </div>
       `;
     }
 
     function renderMonthly(dateStr) {
+      const d = parseIsoDate(dateStr);
+      const y = d.getFullYear(), m = d.getMonth();
+      const firstDow = new Date(y, m, 1).getDay();
+      const lastDay = new Date(y, m + 1, 0).getDate();
       const monthDates = getMonthDates(dateStr);
       const summary = summarizeRange(monthDates);
       const ym = dateStr.slice(0, 7);
+
+      const calCells = [];
+      ['일','월','화','수','목','금','토'].forEach(n => calCells.push(`<div class="cal-dow">${n}</div>`));
+      for (let i = 0; i < firstDow; i++) calCells.push(`<div class="cal-day empty"></div>`);
+      for (let dayNum = 1; dayNum <= lastDay; dayNum++) {
+        const dt = toIsoDate(new Date(y, m, dayNum));
+        const exp = getExpenseTotal(dt);
+        const sel = dt === dateStr ? 'selected' : '';
+        calCells.push(`
+          <button type="button" class="cal-day ${sel}" data-jump-date="${dt}">
+            <span class="d-num">${dayNum}</span>
+            <span class="d-sub">${exp > 0 ? exp.toLocaleString('ko-KR') + '원' : ''}</span>
+          </button>
+        `);
+      }
 
       const rows = ALL_KEYS.map(k => {
         const s = summary.indices[k];
@@ -635,19 +591,21 @@
       return `
         <div class="card">
           <div class="card-head">
+            <h2 class="card-title">${ym} 달력</h2>
+            <span class="note-badge">날짜 클릭 시 해당 일자 일간 보기로 이동</span>
+          </div>
+          <div class="cal-grid">${calCells.join('')}</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
             <h2 class="card-title">${ym} 월간 지수 등락폭 요약</h2>
             <span class="note-badge">월간 지출 합계: ${summary.expenseSum.toLocaleString('ko-KR')}원</span>
           </div>
           <div style="overflow-x:auto;">
             <table class="summary-table">
               <thead>
-                <tr>
-                  <th>지수</th>
-                  <th class="num">월초</th>
-                  <th class="num">월말(최근)</th>
-                  <th class="num">월간 등락폭</th>
-                  <th class="num">최저 ~ 최고</th>
-                </tr>
+                <tr><th>지수</th><th class="num">월초</th><th class="num">월말(최근)</th><th class="num">월간 등락폭</th><th class="num">최저 ~ 최고</th></tr>
               </thead>
               <tbody>${rows}</tbody>
             </table>
@@ -655,9 +613,7 @@
         </div>
 
         <div class="card">
-          <div class="card-head">
-            <h2 class="card-title">${ym} 월간 지출 내역</h2>
-          </div>
+          <div class="card-head"><h2 class="card-title">${ym} 월간 지출 내역</h2></div>
           ${expenseRows.length === 0
             ? '<div class="closed" style="font-size:13px;">등록된 지출 내역이 없습니다.</div>'
             : `<table class="summary-table">
@@ -675,13 +631,6 @@
       `;
     }
 
-    function formatRangeChip(s) {
-      if (!s) return '-';
-      const sign = s.diff > 0 ? '+' : '';
-      const cls = s.diff > 0 ? 'up' : s.diff < 0 ? 'down' : '';
-      return `<span class="${cls}">${sign}${s.diff.toFixed(2)} (${sign}${s.pct.toFixed(2)}%)</span>`;
-    }
-
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
@@ -690,62 +639,43 @@
     function bindEvents(dateStr) {
       document.querySelectorAll('[data-ind]').forEach(el => {
         el.addEventListener('change', () => {
-          const k = el.dataset.ind;
-          state.days[dateStr].values[k] = el.value === '' ? null : Number(el.value);
-          saveState();
-          render();
+          state.days[dateStr].values[el.dataset.ind] = el.value === '' ? null : Number(el.value);
+          saveState(); render();
         });
       });
-
       document.querySelectorAll('[data-closed]').forEach(el => {
         el.addEventListener('change', () => {
-          const k = el.dataset.closed;
-          state.days[dateStr].closed[k] = el.checked;
-          saveState();
-          render();
+          state.days[dateStr].closed[el.dataset.closed] = el.checked;
+          saveState(); render();
         });
       });
-
       const wNote = document.getElementById('weeklyNoteInput');
       if (wNote) wNote.addEventListener('input', () => { state.days[dateStr].weeklyNote = wNote.value; saveState(); });
-
       const memo = document.getElementById('memoInput');
       if (memo) memo.addEventListener('input', () => { state.days[dateStr].memo = memo.value; saveState(); });
-
       const addBtn = document.getElementById('addExpenseBtn');
-      if (addBtn) {
-        addBtn.addEventListener('click', () => {
-          state.days[dateStr].expenses.push({ name: '', amount: 0 });
-          saveState();
-          render();
-        });
-      }
-
+      if (addBtn) addBtn.addEventListener('click', () => { state.days[dateStr].expenses.push({ name: '', amount: 0 }); saveState(); render(); });
       document.querySelectorAll('[data-ex-name]').forEach(el => {
-        el.addEventListener('input', () => {
-          const idx = Number(el.dataset.exName);
-          state.days[dateStr].expenses[idx].name = el.value;
-          saveState();
-        });
+        el.addEventListener('input', () => { state.days[dateStr].expenses[Number(el.dataset.exName)].name = el.value; saveState(); });
       });
       document.querySelectorAll('[data-ex-amt]').forEach(el => {
-        el.addEventListener('change', () => {
-          const idx = Number(el.dataset.exAmt);
-          state.days[dateStr].expenses[idx].amount = Number(el.value) || 0;
-          saveState();
-          render();
-        });
+        el.addEventListener('change', () => { state.days[dateStr].expenses[Number(el.dataset.exAmt)].amount = Number(el.value) || 0; saveState(); render(); });
       });
       document.querySelectorAll('[data-ex-del]').forEach(el => {
         el.addEventListener('click', () => {
           const idx = Number(el.dataset.exDel);
           state.days[dateStr].expenses.splice(idx, 1);
-          if (state.days[dateStr].expenses.length === 0) state.days[dateStr].expenses.push({ name: '', amount: 0 });
-          saveState();
+          if (!state.days[dateStr].expenses.length) state.days[dateStr].expenses.push({ name: '', amount: 0 });
+          saveState(); render();
+        });
+      });
+      document.querySelectorAll('[data-jump-date]').forEach(el => {
+        el.addEventListener('click', () => {
+          document.getElementById('dateInput').value = el.dataset.jumpDate;
+          currentView = 'daily';
           render();
         });
       });
-
       const syncBtn = document.getElementById('autoSyncBtn');
       if (syncBtn) syncBtn.addEventListener('click', () => fetchRemoteData(true));
     }
@@ -755,12 +685,8 @@
         const res = await fetch(`./data/market_data.json?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
-        remoteMeta = {
-          updated_at: json.updated_at || null,
-          records: json.records || {}
-        };
-        document.getElementById('syncStatus').textContent =
-          `자동 반영 완료 (갱신: ${remoteMeta.updated_at || '확인됨'})`;
+        remoteMeta = { updated_at: json.updated_at || null, records: json.records || {} };
+        document.getElementById('syncStatus').textContent = `자동 반영 완료 (갱신: ${remoteMeta.updated_at || '확인됨'})`;
         render();
         if (showAlert) {
           const dates = Object.keys(remoteMeta.records).sort();
@@ -784,8 +710,7 @@
           if (v !== null) rows.push([dt, k, v, exp]);
         });
       });
-      const bom = '\uFEFF';
-      const csv = bom + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -798,29 +723,14 @@
     (function init() {
       const dateInput = document.getElementById('dateInput');
       dateInput.value = toIsoDate(new Date());
-
       dateInput.addEventListener('change', render);
-      document.getElementById('prevDateBtn').addEventListener('click', () => {
-        dateInput.value = addDays(dateInput.value, -1);
-        render();
-      });
-      document.getElementById('nextDateBtn').addEventListener('click', () => {
-        dateInput.value = addDays(dateInput.value, 1);
-        render();
-      });
-      document.getElementById('todayBtn').addEventListener('click', () => {
-        dateInput.value = toIsoDate(new Date());
-        render();
-      });
+      document.getElementById('prevDateBtn').addEventListener('click', () => { dateInput.value = addDays(dateInput.value, -1); render(); });
+      document.getElementById('nextDateBtn').addEventListener('click', () => { dateInput.value = addDays(dateInput.value, 1); render(); });
+      document.getElementById('todayBtn').addEventListener('click', () => { dateInput.value = toIsoDate(new Date()); render(); });
       document.getElementById('csvBtn').addEventListener('click', exportCsv);
-
       document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          currentView = btn.dataset.view;
-          render();
-        });
+        btn.addEventListener('click', () => { currentView = btn.dataset.view; render(); });
       });
-
       render();
       fetchRemoteData(false);
     })();
