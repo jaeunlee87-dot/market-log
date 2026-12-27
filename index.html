@@ -61,7 +61,6 @@
     }
     .card-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--navy); }
 
-    /* 1. 일간 지수 한 화면 카드 */
     .snap-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -122,7 +121,6 @@
     }
     .expense-row input { width: 100%; padding: 9px 10px; }
 
-    /* 주간·월간 */
     .summary-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .summary-table th, .summary-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
     .summary-table th { color: var(--muted); font-weight: 600; }
@@ -141,7 +139,6 @@
     .kv:last-child { border-bottom: 0; }
     .weekly-expense-total { font-size: 20px; font-weight: 800; color: var(--navy); }
 
-    /* 3. 월간 달력 */
     .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
     .cal-dow { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 0; }
     .cal-day {
@@ -337,11 +334,11 @@
       const nx = cx + r * Math.sin(rad);
       const ny = cy - r * Math.cos(rad);
       const segs = [
-        { a0: -180, a1: -144, color: '#d97777', label: 'EXTREME FEAR' },
-        { a0: -144, a1: -108, color: '#e5a97c', label: 'FEAR' },
-        { a0: -108, a1: -72,  color: '#dce2eb', label: 'NEUTRAL' },
-        { a0: -72,  a1: -36,  color: '#a3c8a8', label: 'GREED' },
-        { a0: -36,  a1: 0,    color: '#6fb38a', label: 'EXTREME GREED' }
+        { a0: -180, a1: -144, color: '#d97777' },
+        { a0: -144, a1: -108, color: '#e5a97c' },
+        { a0: -108, a1: -72,  color: '#dce2eb' },
+        { a0: -72,  a1: -36,  color: '#a3c8a8' },
+        { a0: -36,  a1: 0,    color: '#6fb38a' }
       ];
       const arcPath = (a0, a1, rIn, rOut) => {
         const p = (deg, radV) => {
@@ -496,23 +493,48 @@
         `;
       }).join('');
 
-      const dayCards = week.filter(dt => getDow(dt) !== 0).map(dt => {
-        const dow = getDow(dt);
-        const keys = keysForDow(dow);
-        const rows = keys.map(k => {
+      const indexCards = ALL_KEYS.map(k => {
+        const isKR = KR_KEYS.includes(k);
+        const targetDates = week.filter(dt => {
+          const dow = getDow(dt);
+          return isKR ? (dow >= 1 && dow <= 5) : (dow >= 2 && dow <= 6);
+        });
+        const rows = targetDates.map(dt => {
+          const dow = getDow(dt);
           const val = getMergedValue(dt, k);
           const delta = calcDeltaText(dt, k);
           const valStr = (val === null || state.days[dt]?.closed?.[k]) ? '휴장' : val.toLocaleString();
-          return `<div class="kv"><span>${LABELS[k]}</span><span class="${delta.cls}">${valStr}</span></div>`;
+          return `<div class="kv"><span>${dayNames[dow]} (${dt.slice(5)})</span><span class="${delta.cls}">${valStr}</span></div>`;
         }).join('');
         return `
           <div class="day-card">
-            <div class="day-card-head"><span>${dayNames[dow]}요일</span><span>${dt.slice(5)}</span></div>
+            <div class="day-card-head">
+              <span>${LABELS[k]}</span>
+              <span>${isKR ? '월~금' : '화~토'}</span>
+            </div>
             ${rows}
-            <div class="kv"><strong>지출</strong><strong>${getExpenseTotal(dt).toLocaleString('ko-KR')}원</strong></div>
           </div>
         `;
       }).join('');
+
+      const expenseCardRows = week.map(dt => {
+        const dow = getDow(dt);
+        const exp = getExpenseTotal(dt);
+        return `<div class="kv"><span>${dayNames[dow]} (${dt.slice(5)})</span><strong>${exp.toLocaleString('ko-KR')}원</strong></div>`;
+      }).join('');
+
+      const expenseCard = `
+        <div class="day-card">
+          <div class="day-card-head">
+            <span>지출 (일요일 포함)</span>
+            <span>월~일</span>
+          </div>
+          ${expenseCardRows}
+          <div class="kv"><strong>합계</strong><strong>${summary.expenseSum.toLocaleString('ko-KR')}원</strong></div>
+        </div>
+      `;
+
+      const groupedCards = indexCards + expenseCard;
 
       return `
         <div class="card">
@@ -538,8 +560,8 @@
         </div>
 
         <div class="card">
-          <div class="card-head"><h2 class="card-title">요일별 기록 (월=국장 · 화~금=전체 · 토=미장)</h2></div>
-          <div class="week-grid">${dayCards}</div>
+          <div class="card-head"><h2 class="card-title">지수별 주간 기록 (국장=월~금 · 미장=화~토 · 지출=월~일)</h2></div>
+          <div class="week-grid">${groupedCards}</div>
         </div>
       `;
     }
