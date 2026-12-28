@@ -284,9 +284,10 @@
       const mergeEntry = (dateKey, entry) => {
         const iso = normalizeDateKey(dateKey);
         if (!iso || !entry || typeof entry !== 'object') return;
+        const source = (entry.indicators && typeof entry.indicators === 'object') ? entry.indicators : entry;
         records[iso] = records[iso] || {};
         ALL_KEYS.forEach(k => {
-          const val = pickIndicatorFromObj(entry, k);
+          const val = pickIndicatorFromObj(source, k);
           if (val !== null) records[iso][k] = val;
         });
       };
@@ -303,19 +304,18 @@
           }
         });
 
-        // 최상위에 날짜 키가 바로 있는 형태도 흡수
         Object.entries(json).forEach(([k, v]) => {
           if (normalizeDateKey(k) && v && typeof v === 'object') mergeEntry(k, v);
         });
 
-        // 날짜 없이 latest/current 객체만 있는 형태 흡수
         const fallbackDate = normalizeDateKey(json.date || json.updated_at || '');
         const latestObj = json.latest || json.current || (Object.keys(records).length === 0 ? json : null);
         if (latestObj && typeof latestObj === 'object') {
           const targetDate = fallbackDate || toIsoDate(new Date());
+          const source = (latestObj.indicators && typeof latestObj.indicators === 'object') ? latestObj.indicators : latestObj;
           const temp = {};
           ALL_KEYS.forEach(k => {
-            const val = pickIndicatorFromObj(latestObj, k);
+            const val = pickIndicatorFromObj(source, k);
             if (val !== null) temp[k] = val;
           });
           if (Object.keys(temp).length > 0) {
