@@ -26,13 +26,13 @@
       "indicators": {
         "KOSPI": null,
         "KRW_USD": null,
-        "KRX_GOLD": null,
-        "SP500": 7393.49,
-        "NASDAQ": 24970.48,
-        "VIX": 16.11,
+        "KRX_GOLD": 155770,
+        "SP500": 7391.78,
+        "NASDAQ": 24959.17,
+        "VIX": 16.14,
         "FG": null
       }
     }
   },
-  "updated_at": "2026-12-28T15:52:21.400187+00:00"
+  "updated_at": "2026-12-28T15:56:55.956126+00:00"
 }
