@@ -1,8 +1,9 @@
 import json
 import re
+import urllib.parse
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-import urllib.request
 
 OUT_PATH = Path("data/market_data.json")
 KST = timezone(timedelta(hours=9))
@@ -56,7 +57,7 @@ def fetch_cnn_fg() -> int | None:
 
 
 def fetch_yahoo_close(symbol: str) -> float | None:
-    encoded = urllib.parse.quote(symbol) if "urllib.parse" in globals() else symbol.replace("=", "%3D").replace("^", "%5E")
+    encoded = urllib.parse.quote(symbol)
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{encoded}?range=5d&interval=1d"
     data = fetch_json(url)
     try:
@@ -68,7 +69,6 @@ def fetch_yahoo_close(symbol: str) -> float | None:
 
 
 def fetch_krx_gold_krw() -> float | None:
-    # 네이버 금융 금시세 페이지(1g 기준) 파싱 시도
     html = fetch_text("https://finance.naver.com/marketindex/goldDetail.nhn")
     if html:
         m = re.search(r'class="no_today"[^>]*>.*?<em[^>]*>(.*?)</em>', html, re.S)
@@ -79,8 +79,14 @@ def fetch_krx_gold_krw() -> float | None:
                     return round(float(digits), 2)
                 except Exception:
                     pass
-    # 폴백: 야후 금 선물(USD/oz)
     return fetch_yahoo_close("GC=F")
+
+
+def is_kr_market_open_window(now_kst: datetime) -> bool:
+    if now_kst.weekday() >= 5:
+        return False
+    minutes = now_kst.hour * 60 + now_kst.minute
+    return minutes >= 9 * 60
 
 
 def main() -> None:
@@ -94,13 +100,15 @@ def main() -> None:
         payload = {"records": {}}
 
     payload.setdefault("records", {})
-    today_kst = datetime.now(KST).strftime("%Y-%m-%d")
+    now_kst = datetime.now(KST)
+    today_kst = now_kst.strftime("%Y-%m-%d")
     prev_indicators = payload["records"].get(today_kst, {}).get("indicators", {})
 
+    kr_open = is_kr_market_open_window(now_kst)
     fetched = {
-        "KOSPI": fetch_yahoo_close("^KS11"),
-        "KRW_USD": fetch_yahoo_close("KRW=X"),
-        "KRX_GOLD": fetch_krx_gold_krw(),
+        "KOSPI": fetch_yahoo_close("^KS11") if kr_open else None,
+        "KRW_USD": fetch_yahoo_close("KRW=X") if kr_open else None,
+        "KRX_GOLD": fetch_krx_gold_krw() if kr_open else None,
         "SP500": fetch_yahoo_close("^GSPC"),
         "NASDAQ": fetch_yahoo_close("^IXIC"),
         "VIX": fetch_yahoo_close("^VIX"),
@@ -109,7 +117,12 @@ def main() -> None:
 
     indicators = {}
     for k, val in fetched.items():
-        indicators[k] = val if val is not None else prev_indicators.get(k)
+        if val is not None:
+            indicators[k] = val
+        elif k in prev_indicators:
+            indicators[k] = prev_indicators[k]
+        else:
+            indicators[k] = None
 
     payload["updated_at"] = datetime.now(timezone.utc).isoformat()
     payload["records"][today_kst] = {"indicators": indicators}
