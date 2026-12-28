@@ -21,7 +21,18 @@
         "VIX": 17.11,
         "FG": null
       }
+    },
+    "2026-12-29": {
+      "indicators": {
+        "KOSPI": null,
+        "KRW_USD": null,
+        "KRX_GOLD": null,
+        "SP500": 7403.01,
+        "NASDAQ": 25017.79,
+        "VIX": 16.57,
+        "FG": null
+      }
     }
   },
-  "updated_at": "2026-12-28T15:08:14.171292+00:00"
+  "updated_at": "2026-12-28T15:22:59.694655+00:00"
 }
