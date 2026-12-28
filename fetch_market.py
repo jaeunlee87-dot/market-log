@@ -33,7 +33,7 @@ def fetch_text(url: str, timeout: int = 15) -> str | None:
         return None
 
 
-def fetch_json(url: str, timeout: int = 15) -> dict | None:
+def fetch_json(url: str, timeout: int = 15):
     text = fetch_text(url, timeout=timeout)
     if not text:
         return None
@@ -68,9 +68,54 @@ def fetch_yahoo_close(symbol: str) -> float | None:
         return None
 
 
+def _extract_gold_from_naver_json(obj) -> float | None:
+    if isinstance(obj, dict):
+        name_blob = " ".join(
+            str(obj.get(k, "")) for k in ("name", "title", "itemName", "symbolName", "code", "key")
+        ).lower()
+        if any(tok in name_blob for tok in ("gold", "금", "krx", "1g")):
+            for k in ("closePrice", "currentPrice", "price", "value", "last", "tradePrice"):
+                v = obj.get(k)
+                if v is not None:
+                    digits = re.sub(r"[^0-9.]", "", str(v))
+                    if digits:
+                        try:
+                            num = float(digits)
+                            if num > 10000:
+                                return round(num, 2)
+                        except Exception:
+                            pass
+        for v in obj.values():
+            found = _extract_gold_from_naver_json(v)
+            if found is not None:
+                return found
+    elif isinstance(obj, list):
+        for item in obj:
+            found = _extract_gold_from_naver_json(item)
+            if found is not None:
+                return found
+    return None
+
+
 def fetch_krx_gold_krw() -> float | None:
-    html = fetch_text("https://finance.naver.com/marketindex/goldDetail.nhn")
-    if html:
+    # 1) 네이버 증권 marketindex JSON 우선 시도
+    for api_url in (
+        "https://api.stock.naver.com/marketindex/metals",
+        "https://api.stock.naver.com/marketindex",
+    ):
+        data = fetch_json(api_url)
+        val = _extract_gold_from_naver_json(data)
+        if val is not None:
+            return val
+
+    # 2) 기존 HTML 파싱 시도
+    for url in (
+        "https://finance.naver.com/marketindex/goldDetail.nhn",
+        "https://finance.naver.com/marketindex/",
+    ):
+        html = fetch_text(url)
+        if not html:
+            continue
         m = re.search(r'class="no_today"[^>]*>.*?<em[^>]*>(.*?)</em>', html, re.S)
         if m:
             digits = re.sub(r"[^0-9.]", "", re.sub(r"<[^>]+>", "", m.group(1)))
@@ -79,7 +124,19 @@ def fetch_krx_gold_krw() -> float | None:
                     return round(float(digits), 2)
                 except Exception:
                     pass
+
+    # 3) 최후 폴백: 야후 금 선물
     return fetch_yahoo_close("GC=F")
+
+
+def find_last_valid_value(records: dict, key: str, before_date: str):
+    for dt in sorted(records.keys(), reverse=True):
+        if dt >= before_date:
+            continue
+        val = records.get(dt, {}).get("indicators", {}).get(key)
+        if val is not None:
+            return val
+    return None
 
 
 def is_kr_market_open_window(now_kst: datetime) -> bool:
@@ -99,10 +156,10 @@ def main() -> None:
     else:
         payload = {"records": {}}
 
-    payload.setdefault("records", {})
+    records = payload.setdefault("records", {})
     now_kst = datetime.now(KST)
     today_kst = now_kst.strftime("%Y-%m-%d")
-    prev_indicators = payload["records"].get(today_kst, {}).get("indicators", {})
+    prev_indicators = records.get(today_kst, {}).get("indicators", {})
 
     kr_open = is_kr_market_open_window(now_kst)
     fetched = {
@@ -119,13 +176,15 @@ def main() -> None:
     for k, val in fetched.items():
         if val is not None:
             indicators[k] = val
-        elif k in prev_indicators:
+        elif prev_indicators.get(k) is not None:
             indicators[k] = prev_indicators[k]
+        elif k == "KRX_GOLD":
+            indicators[k] = find_last_valid_value(records, k, today_kst)
         else:
             indicators[k] = None
 
     payload["updated_at"] = datetime.now(timezone.utc).isoformat()
-    payload["records"][today_kst] = {"indicators": indicators}
+    records[today_kst] = {"indicators": indicators}
     OUT_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
