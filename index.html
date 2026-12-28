@@ -43,13 +43,15 @@
     button { padding: 8px 12px; cursor: pointer; font-weight: 600; font-size: 13px; }
     button.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
     button.active { background: var(--navy-2); color: #fff; border-color: var(--navy-2); }
+    button.ghost { background: #fff; color: var(--navy); border-color: #b7c8e0; padding: 5px 9px; font-size: 12px; }
     input[type="date"] { padding: 7px 10px; font-size: 13px; }
 
     .status-bar {
-      display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between;
+      display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: space-between; align-items: center;
       background: #eef3fa; border: 1px solid #cdd9ea; border-radius: 12px;
       padding: 9px 13px; font-size: 12px; color: var(--navy); margin-bottom: 12px;
     }
+    .status-left { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
     .card {
       background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
@@ -168,7 +170,10 @@
     </div>
 
     <div class="status-bar">
-      <span id="syncStatus">데이터 로딩 중...</span>
+      <div class="status-left">
+        <span id="syncStatus">데이터 로딩 중...</span>
+        <button type="button" class="ghost" id="jumpLatestBtn" style="display:none;">최신 수집일로 이동</button>
+      </div>
       <span>상승 빨강 / 하락 파랑 · 휴장 시 직전 개장일 기준 계산</span>
     </div>
 
@@ -195,8 +200,18 @@
     const KR_KEYS = ['KOSPI', 'KRW_USD', 'KRX_GOLD'];
     const US_KEYS = ['SP500', 'NASDAQ', 'VIX', 'FG'];
 
+    const KEY_ALIASES = {
+      KOSPI: ['KOSPI', 'kospi', 'KS11', '^KS11', 'KR_KOSPI'],
+      KRW_USD: ['KRW_USD', 'KRW/USD', 'USD_KRW', 'USD/KRW', 'usdkrw', 'USDKRW', 'FX'],
+      KRX_GOLD: ['KRX_GOLD', 'KRX Gold', 'KRX_GOLD_1G', 'gold', 'GOLD', 'KR_GOLD'],
+      SP500: ['SP500', 'S&P 500', 'sp500', 'GSPC', '^GSPC', 'US_SP500'],
+      NASDAQ: ['NASDAQ', 'nasdaq', 'IXIC', '^IXIC', 'US_NASDAQ'],
+      VIX: ['VIX', 'vix', '^VIX', 'US_VIX'],
+      FG: ['FG', 'Fear & Greed', 'FEAR_GREED', 'fear_greed', 'fearAndGreed', 'fng']
+    };
+
     let state = loadState();
-    let remoteMeta = { updated_at: null, records: {} };
+    let remoteMeta = { updated_at: null, records: {}, latestDate: null };
     let currentView = 'daily';
 
     function loadState() {
@@ -226,6 +241,95 @@
       if (dow === 1) return KR_KEYS;
       if (dow === 6) return US_KEYS;
       return ALL_KEYS;
+    }
+
+    function toNumOrNull(v) {
+      if (v === undefined || v === null || v === '') return null;
+      if (typeof v === 'object') {
+        const candidate = v.close ?? v.value ?? v.price ?? v.score ?? v.last ?? null;
+        return toNumOrNull(candidate);
+      }
+      const cleaned = Number(String(v).replace(/,/g, '').trim());
+      return Number.isNaN(cleaned) ? null : cleaned;
+    }
+
+    function normalizeDateKey(k) {
+      const m = String(k).match(/(\d{4}-\d{2}-\d{2})/);
+      return m ? m[1] : null;
+    }
+
+    function pickIndicatorFromObj(obj, key) {
+      if (!obj || typeof obj !== 'object') return null;
+      const aliases = KEY_ALIASES[key] || [key];
+      for (const alias of aliases) {
+        if (Object.prototype.hasOwnProperty.call(obj, alias)) {
+          const num = toNumOrNull(obj[alias]);
+          if (num !== null) return num;
+        }
+      }
+      const lowerMap = {};
+      Object.keys(obj).forEach(k => { lowerMap[k.toLowerCase().replace(/[\s/_-]/g, '')] = obj[k]; });
+      for (const alias of aliases) {
+        const norm = alias.toLowerCase().replace(/[\s/_-]/g, '');
+        if (Object.prototype.hasOwnProperty.call(lowerMap, norm)) {
+          const num = toNumOrNull(lowerMap[norm]);
+          if (num !== null) return num;
+        }
+      }
+      return null;
+    }
+
+    function normalizeRemoteJson(json) {
+      const records = {};
+      const mergeEntry = (dateKey, entry) => {
+        const iso = normalizeDateKey(dateKey);
+        if (!iso || !entry || typeof entry !== 'object') return;
+        records[iso] = records[iso] || {};
+        ALL_KEYS.forEach(k => {
+          const val = pickIndicatorFromObj(entry, k);
+          if (val !== null) records[iso][k] = val;
+        });
+      };
+
+      if (json && typeof json === 'object') {
+        const containers = [json.records, json.days, json.data, json.history];
+        containers.forEach(c => {
+          if (Array.isArray(c)) {
+            c.forEach(item => {
+              if (item && typeof item === 'object') mergeEntry(item.date || item.dt || item.day, item);
+            });
+          } else if (c && typeof c === 'object') {
+            Object.entries(c).forEach(([k, v]) => mergeEntry(k, v));
+          }
+        });
+
+        // 최상위에 날짜 키가 바로 있는 형태도 흡수
+        Object.entries(json).forEach(([k, v]) => {
+          if (normalizeDateKey(k) && v && typeof v === 'object') mergeEntry(k, v);
+        });
+
+        // 날짜 없이 latest/current 객체만 있는 형태 흡수
+        const fallbackDate = normalizeDateKey(json.date || json.updated_at || '');
+        const latestObj = json.latest || json.current || (Object.keys(records).length === 0 ? json : null);
+        if (latestObj && typeof latestObj === 'object') {
+          const targetDate = fallbackDate || toIsoDate(new Date());
+          const temp = {};
+          ALL_KEYS.forEach(k => {
+            const val = pickIndicatorFromObj(latestObj, k);
+            if (val !== null) temp[k] = val;
+          });
+          if (Object.keys(temp).length > 0) {
+            records[targetDate] = Object.assign({}, records[targetDate] || {}, temp);
+          }
+        }
+      }
+
+      const dates = Object.keys(records).sort();
+      return {
+        updated_at: json?.updated_at || json?.last_updated || null,
+        records,
+        latestDate: dates.length ? dates[dates.length - 1] : null
+      };
     }
 
     function ensureDay(dateStr) {
@@ -264,10 +368,10 @@
     function calcDeltaText(dateStr, key) {
       const cur = getMergedValue(dateStr, key);
       if (cur === null || state.days[dateStr]?.closed?.[key]) {
-        return { text: '휴장', cls: 'closed', symbol: '', ref: '휴장' };
+        return { text: '휴장', cls: 'closed', ref: '데이터 없음' };
       }
       const prev = findPrevTradingValue(dateStr, key);
-      if (!prev) return { text: '기준 없음', cls: '', symbol: '', ref: '기준 없음' };
+      if (!prev) return { text: '기준 없음', cls: '', ref: '기준 없음' };
       const diff = cur - prev.value;
       const pct = prev.value !== 0 ? (diff / prev.value) * 100 : 0;
       const sign = diff > 0 ? '+' : '';
@@ -361,9 +465,26 @@
       `;
     }
 
+    function updateStatusBar(currentDate) {
+      const statusEl = document.getElementById('syncStatus');
+      const jumpBtn = document.getElementById('jumpLatestBtn');
+      const base = remoteMeta.updated_at ? `자동 반영 완료 (갱신: ${remoteMeta.updated_at})` : '자동 반영 확인됨';
+      if (remoteMeta.latestDate && remoteMeta.latestDate !== currentDate) {
+        statusEl.textContent = `${base} · 최신 데이터: ${remoteMeta.latestDate}`;
+        jumpBtn.style.display = 'inline-block';
+      } else if (!remoteMeta.latestDate) {
+        statusEl.textContent = `${base} · JSON 날짜/키 매칭 대기`;
+        jumpBtn.style.display = 'none';
+      } else {
+        statusEl.textContent = base;
+        jumpBtn.style.display = 'none';
+      }
+    }
+
     function render() {
       const dateStr = document.getElementById('dateInput').value;
       ensureDay(dateStr);
+      updateStatusBar(dateStr);
       document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.view === currentView));
 
       const app = document.getElementById('appContent');
@@ -702,21 +823,17 @@
       if (syncBtn) syncBtn.addEventListener('click', () => fetchRemoteData(true));
     }
 
-    async function fetchRemoteData(showAlert = false) {
+    async function fetchRemoteData(jumpIfMissing = false) {
       try {
         const res = await fetch(`./data/market_data.json?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
-        remoteMeta = { updated_at: json.updated_at || null, records: json.records || {} };
-        document.getElementById('syncStatus').textContent = `자동 반영 완료 (갱신: ${remoteMeta.updated_at || '확인됨'})`;
-        render();
-        if (showAlert) {
-          const dates = Object.keys(remoteMeta.records).sort();
-          const latest = dates[dates.length - 1];
-          if (latest && document.getElementById('dateInput').value !== latest) {
-            document.getElementById('syncStatus').textContent += ` · 최신 저장일: ${latest}`;
-          }
+        remoteMeta = normalizeRemoteJson(json);
+        const dateInput = document.getElementById('dateInput');
+        if (jumpIfMissing && remoteMeta.latestDate && !remoteMeta.records[dateInput.value]) {
+          dateInput.value = remoteMeta.latestDate;
         }
+        render();
       } catch (err) {
         document.getElementById('syncStatus').textContent = `자동 반영 대기 (${err.message})`;
       }
@@ -750,6 +867,12 @@
       document.getElementById('nextDateBtn').addEventListener('click', () => { dateInput.value = addDays(dateInput.value, 1); render(); });
       document.getElementById('todayBtn').addEventListener('click', () => { dateInput.value = toIsoDate(new Date()); render(); });
       document.getElementById('csvBtn').addEventListener('click', exportCsv);
+      document.getElementById('jumpLatestBtn').addEventListener('click', () => {
+        if (remoteMeta.latestDate) {
+          dateInput.value = remoteMeta.latestDate;
+          render();
+        }
+      });
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => { currentView = btn.dataset.view; render(); });
       });
