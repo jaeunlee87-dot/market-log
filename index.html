@@ -6,14 +6,14 @@
   <title>Market Log</title>
   <style>
     :root {
-      --bg: #f4f6f9;
+      --bg: #f3f5f8;
       --card: #ffffff;
-      --text: #162032;
+      --text: #142033;
       --muted: #64748b;
-      --line: #e2e8f0;
-      --primary: #1e3a5f;
-      --up: #dc2626;
-      --down: #2563eb;
+      --line: #dfe6ef;
+      --primary: #1b365d;
+      --up: #d62828;
+      --down: #1d4ed8;
     }
     * { box-sizing: border-box; }
     body {
@@ -21,102 +21,166 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 14px;
+      padding: 10px;
     }
     .wrap { max-width: 780px; margin: 0 auto; }
-    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
     .tab {
       border: 1px solid var(--line);
       background: var(--card);
       color: var(--text);
-      padding: 11px 8px;
-      border-radius: 12px;
+      padding: 9px 6px;
+      border-radius: 10px;
       font-weight: 700;
+      font-size: 13px;
       cursor: pointer;
     }
     .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .panel {
       background: var(--card);
       border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 16px;
-      margin-bottom: 14px;
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
     }
     .row-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
+      gap: 6px;
+      margin-bottom: 8px;
       flex-wrap: wrap;
     }
-    .date-bar { display: flex; align-items: center; gap: 8px; }
-    input[type="date"], input[type="number"], input[type="text"], select {
+    .date-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    input[type="date"], input[type="month"], input[type="number"], input[type="text"] {
       border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 14px;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 13px;
       background: #fff;
       color: var(--text);
     }
     button.btn {
-      border: 1px solid var(--line);
+      border: 1px solid var(--primary);
       background: var(--primary);
       color: #fff;
-      border-radius: 10px;
-      padding: 9px 12px;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
     }
-    button.btn.secondary { background: #fff; color: var(--text); }
-    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    button.btn.secondary { background: #fff; color: var(--text); border-color: var(--line); }
+
+    /* 일간 한 화면 압축 그리드 */
+    .grid-compact {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
     .card {
       border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 12px;
+      border-radius: 10px;
+      padding: 8px 9px;
       background: #fcfdff;
+      min-width: 0;
     }
-    .card-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-    .badge { background: #eef2f7; padding: 2px 6px; border-radius: 6px; font-weight: 700; }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      gap: 4px;
+    }
+    .badge {
+      background: #eef2f7;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-weight: 700;
+      font-size: 10px;
+      white-space: nowrap;
+    }
+    .val-big { font-size: 16px; font-weight: 800; line-height: 1.2; }
     .inline-num {
       width: 100%;
-      border: 1px dashed #cbd5e1;
-      border-radius: 8px;
-      padding: 6px 8px;
-      font-size: 20px;
+      border: 1px dashed #94a3b8;
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-size: 15px;
       font-weight: 800;
       background: #fff;
+      color: var(--text);
     }
-    .val-big { font-size: 21px; font-weight: 800; }
-    .delta { font-size: 13px; margin-top: 6px; font-weight: 600; }
+    .delta { font-size: 11px; margin-top: 3px; font-weight: 600; line-height: 1.2; }
     .up { color: var(--up); }
     .down { color: var(--down); }
     .muted { color: var(--muted); }
-    .exp-form { display: grid; grid-template-columns: 1fr 120px auto; gap: 8px; margin-bottom: 10px; }
+
+    /* CNN 스타일 Fear & Greed 게이지 */
+    .fg-box {
+      margin-top: 8px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 9px 10px;
+      background: #fff;
+    }
+    .fg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .fg-title { font-size: 12px; font-weight: 800; }
+    .fg-controls { display: flex; align-items: center; gap: 6px; }
+    .fg-input {
+      width: 74px;
+      border: 1px dashed #94a3b8;
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-size: 13px;
+      font-weight: 800;
+      text-align: right;
+    }
+    .fg-svg-wrap { max-width: 360px; margin: 0 auto; }
+    .fg-svg { width: 100%; height: auto; display: block; }
+    .fg-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      margin-top: 2px;
+    }
+
+    .exp-form { display: grid; grid-template-columns: 1fr 105px auto; gap: 6px; margin-bottom: 8px; }
     .exp-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 8px 10px;
+      padding: 6px 4px;
       border-bottom: 1px solid var(--line);
-      font-size: 14px;
+      font-size: 13px;
     }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { border-bottom: 1px solid var(--line); padding: 9px 6px; text-align: left; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; }
     th { color: var(--muted); font-weight: 700; }
+    details.patch-details { margin-top: 8px; }
+    details.patch-details summary { font-size: 12px; color: var(--muted); cursor: pointer; }
     .note-box {
       width: 100%;
-      min-height: 84px;
+      min-height: 70px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
+      font-size: 11px;
       border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 8px;
+      border-radius: 8px;
+      padding: 6px;
       background: #f8fafc;
-      margin-top: 8px;
+      margin-top: 6px;
     }
     @media (max-width: 560px) {
-      .grid { grid-template-columns: 1fr; }
+      .grid-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .exp-form { grid-template-columns: 1fr; }
     }
   </style>
@@ -133,21 +197,30 @@
       <div class="panel">
         <div class="row-head">
           <div class="date-bar">
-            <strong>Market Indicators</strong>
+            <button class="btn secondary" id="prevDayBtn">&lt;</button>
             <input type="date" id="dateInput" />
+            <button class="btn secondary" id="nextDayBtn">&gt;</button>
+            <button class="btn secondary" id="todayBtn">오늘</button>
+            <span class="badge" id="daySessionBadge"></span>
           </div>
           <div class="date-bar">
             <button class="btn secondary" id="reloadJsonBtn">JSON 다시읽기</button>
             <button class="btn" id="copyPatchBtn">수동값 JSON 복사</button>
           </div>
         </div>
-        <div class="grid" id="cardsGrid"></div>
-        <textarea id="patchPreview" class="note-box" readonly placeholder="수동 입력한 KRX_GOLD / FG JSON 패치가 여기에 표시됩니다."></textarea>
+
+        <div class="grid-compact" id="cardsGrid"></div>
+        <div id="fgSection"></div>
+
+        <details class="patch-details">
+          <summary>수동 입력 JSON 패치 보기 (GitHub 반영용)</summary>
+          <textarea id="patchPreview" class="note-box" readonly></textarea>
+        </details>
       </div>
 
       <div class="panel">
         <div class="row-head">
-          <strong>지출 내역</strong>
+          <strong>하루 지출</strong>
           <span class="muted" id="dailyExpTotal">0원</span>
         </div>
         <div class="exp-form">
@@ -162,7 +235,7 @@
     <div id="view-weekly" style="display:none;">
       <div class="panel">
         <div class="row-head">
-          <strong>지수별 주간 정리 (기준일 포함 7일)</strong>
+          <strong>지수별 주간 정리</strong>
           <span class="muted" id="weekRangeLabel"></span>
         </div>
         <table>
@@ -225,14 +298,16 @@
 
   <script>
     const STORAGE_KEY = "market_log_state_v3";
+    const KR_KEYS = ["KOSPI", "KRW_USD", "KRX_GOLD"];
+    const US_KEYS = ["SP500", "NASDAQ", "VIX"];
     const INDICATORS = [
-      { key: "KOSPI", label: "KOSPI", tag: "KR", manual: false },
-      { key: "KRW_USD", label: "KRW/USD", tag: "FX", manual: false },
-      { key: "KRX_GOLD", label: "KRX Gold", tag: "KR · 수동", manual: true },
-      { key: "SP500", label: "S&P 500", tag: "US", manual: false },
-      { key: "NASDAQ", label: "NASDAQ", tag: "US", manual: false },
-      { key: "VIX", label: "VIX", tag: "US", manual: false },
-      { key: "FG", label: "Fear & Greed", tag: "SENT · 수동", manual: true },
+      { key: "KOSPI", label: "KOSPI", tag: "KR", manual: false, market: "KR" },
+      { key: "KRW_USD", label: "KRW/USD", tag: "FX", manual: false, market: "KR" },
+      { key: "KRX_GOLD", label: "KRX Gold", tag: "KR·수동", manual: true, market: "KR" },
+      { key: "SP500", label: "S&P 500", tag: "US", manual: false, market: "US" },
+      { key: "NASDAQ", label: "NASDAQ", tag: "US", manual: false, market: "US" },
+      { key: "VIX", label: "VIX", tag: "US", manual: false, market: "US" },
+      { key: "FG", label: "Fear & Greed", tag: "SENT·수동", manual: true, market: "US" },
     ];
 
     let remoteRecords = {};
@@ -249,7 +324,6 @@
     function saveLocal() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(localState));
     }
-
     function fmtNum(v) {
       if (v === null || v === undefined || v === "" || Number.isNaN(Number(v))) return "-";
       return Number(v).toLocaleString("ko-KR", { maximumFractionDigits: 2 });
@@ -257,11 +331,16 @@
     function fmtWon(v) {
       return `${Number(v || 0).toLocaleString("ko-KR")}원`;
     }
+    function isMonday(dateStr) {
+      return new Date(dateStr + "T00:00:00").getDay() === 1;
+    }
+    function shiftDate(dateStr, deltaDays) {
+      const d = new Date(dateStr + "T00:00:00");
+      d.setDate(d.getDate() + deltaDays);
+      return d.toISOString().slice(0, 10);
+    }
     function getDatesSorted() {
-      const s = new Set([
-        ...Object.keys(remoteRecords || {}),
-        ...Object.keys(localState.manual || {}),
-      ]);
+      const s = new Set([...Object.keys(remoteRecords || {}), ...Object.keys(localState.manual || {})]);
       return Array.from(s).sort();
     }
     function getIndicatorValue(date, key) {
@@ -279,13 +358,85 @@
       }
       return null;
     }
+    function fgLabel(score) {
+      if (score === null || Number.isNaN(score)) return "미입력";
+      if (score < 25) return "EXTREME FEAR";
+      if (score < 45) return "FEAR";
+      if (score <= 55) return "NEUTRAL";
+      if (score <= 75) return "GREED";
+      return "EXTREME GREED";
+    }
+    function polarToCartesian(cx, cy, r, angleDeg) {
+      const rad = (angleDeg * Math.PI) / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    }
+    function describeArc(cx, cy, rOuter, rInner, startDeg, endDeg) {
+      const p1 = polarToCartesian(cx, cy, rOuter, startDeg);
+      const p2 = polarToCartesian(cx, cy, rOuter, endDeg);
+      const p3 = polarToCartesian(cx, cy, rInner, endDeg);
+      const p4 = polarToCartesian(cx, cy, rInner, startDeg);
+      const large = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+      return `M ${p1.x} ${p1.y} A ${rOuter} ${rOuter} 0 ${large} 1 ${p2.x} ${p2.y} L ${p3.x} ${p3.y} A ${rInner} ${rInner} 0 ${large} 0 ${p4.x} ${p4.y} Z`;
+    }
+    function buildCnnGaugeSvg(score) {
+      const clamped = score === null ? null : Math.max(0, Math.min(100, Number(score)));
+      const zones = [
+        { label: "EXTREME FEAR", from: 180, to: 216, fill: "#f4d3d3", active: clamped !== null && clamped < 25 },
+        { label: "FEAR", from: 216, to: 252, fill: "#fae3d9", active: clamped !== null && clamped >= 25 && clamped < 45 },
+        { label: "NEUTRAL", from: 252, to: 288, fill: "#e5e7eb", active: clamped !== null && clamped >= 45 && clamped <= 55 },
+        { label: "GREED", from: 288, to: 324, fill: "#dcfce7", active: clamped !== null && clamped > 55 && clamped <= 75 },
+        { label: "EXTREME GREED", from: 324, to: 360, fill: "#bbf7d0", active: clamped !== null && clamped > 75 },
+      ];
+      const arcs = zones.map(z => {
+        const stroke = z.active ? "#111827" : "#cbd5e1";
+        const sw = z.active ? 2 : 1;
+        const mid = (z.from + z.to) / 2;
+        const tp = polarToCartesian(180, 155, 118, mid);
+        return `
+          <path d="${describeArc(180, 155, 142, 92, z.from, z.to)}" fill="${z.fill}" stroke="${stroke}" stroke-width="${sw}" />
+          <text x="${tp.x.toFixed(1)}" y="${tp.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle"
+            font-size="8.5" font-weight="800" fill="#1f2937">${z.label}</text>
+        `;
+      }).join("");
+
+      const ticks = [0, 25, 50, 75, 100].map(t => {
+        const deg = 180 + (t / 100) * 180;
+        const p = polarToCartesian(180, 155, 80, deg);
+        return `<text x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="9" fill="#64748b">${t}</text>`;
+      }).join("");
+
+      let needle = "";
+      if (clamped !== null) {
+        const deg = 180 + (clamped / 100) * 180;
+        const tip = polarToCartesian(180, 155, 128, deg);
+        const left = polarToCartesian(180, 155, 12, deg - 90);
+        const right = polarToCartesian(180, 155, 12, deg + 90);
+        needle = `<polygon points="${tip.x.toFixed(1)},${tip.y.toFixed(1)} ${left.x.toFixed(1)},${left.y.toFixed(1)} ${right.x.toFixed(1)},${right.y.toFixed(1)}" fill="#111827" />`;
+      }
+
+      return `
+        <svg class="fg-svg" viewBox="0 0 360 172" aria-label="Fear and Greed Gauge">
+          ${arcs}
+          ${ticks}
+          ${needle}
+          <circle cx="180" cy="155" r="24" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+          <text x="180" y="157" text-anchor="middle" dominant-baseline="middle" font-size="18" font-weight="900" fill="#111827">
+            ${clamped === null ? "-" : Math.round(clamped)}
+          </text>
+        </svg>
+      `;
+    }
 
     function renderDaily() {
       const date = document.getElementById("dateInput").value;
+      const mon = isMonday(date);
+      document.getElementById("daySessionBadge").textContent = mon ? "월요일 · 국장만" : "전체 지표";
+
+      const visibleIndicators = INDICATORS.filter(ind => ind.key !== "FG" && (!mon || ind.market === "KR"));
       const grid = document.getElementById("cardsGrid");
       grid.innerHTML = "";
 
-      for (const ind of INDICATORS) {
+      for (const ind of visibleIndicators) {
         const val = getIndicatorValue(date, ind.key);
         const prev = getPrevValidValue(date, ind.key);
         let deltaHtml = `<span class="muted">직전 값 없음</span>`;
@@ -294,7 +445,7 @@
           const pct = prev.value !== 0 ? (diff / prev.value) * 100 : 0;
           const cls = diff > 0 ? "up" : diff < 0 ? "down" : "muted";
           const sign = diff > 0 ? "+" : "";
-          deltaHtml = `<span class="${cls}">${sign}${diff.toFixed(2)} (${sign}${pct.toFixed(2)}%) · ${prev.date.slice(5)} 대비</span>`;
+          deltaHtml = `<span class="${cls}">${sign}${diff.toFixed(2)} (${sign}${pct.toFixed(2)}%)</span>`;
         }
 
         const card = document.createElement("div");
@@ -302,30 +453,62 @@
         if (ind.manual) {
           card.innerHTML = `
             <div class="card-top"><span>${ind.label}</span><span class="badge">${ind.tag}</span></div>
-            <input class="inline-num" type="number" step="any" inputmode="decimal"
-              placeholder="직접 입력" value="${val ?? ""}" data-key="${ind.key}" />
+            <input class="inline-num" type="number" step="any" inputmode="decimal" placeholder="입력" value="${val ?? ""}" />
             <div class="delta">${deltaHtml}</div>
           `;
-          const inp = card.querySelector("input");
-          inp.addEventListener("change", (e) => {
+          card.querySelector("input").addEventListener("change", (e) => {
             const raw = e.target.value.trim();
             localState.manual[date] = localState.manual[date] || {};
-            if (raw === "") {
-              delete localState.manual[date][ind.key];
-            } else {
-              localState.manual[date][ind.key] = Number(raw);
-            }
+            if (raw === "") delete localState.manual[date][ind.key];
+            else localState.manual[date][ind.key] = Number(raw);
             saveLocal();
             renderAll();
           });
         } else {
           card.innerHTML = `
             <div class="card-top"><span>${ind.label}</span><span class="badge">${ind.tag}</span></div>
-            <div class="val-big">${val === null ? "휴장 / 없음" : fmtNum(val)}</div>
+            <div class="val-big">${val === null ? "휴장" : fmtNum(val)}</div>
             <div class="delta">${deltaHtml}</div>
           `;
         }
         grid.appendChild(card);
+      }
+
+      // CNN Fear & Greed (월요일은 숨김)
+      const fgWrap = document.getElementById("fgSection");
+      if (mon) {
+        fgWrap.innerHTML = "";
+      } else {
+        const fgVal = getIndicatorValue(date, "FG");
+        const fgPrev = getPrevValidValue(date, "FG");
+        let fgDelta = `<span class="muted">직전 값 없음</span>`;
+        if (fgVal !== null && fgPrev !== null) {
+          const diff = fgVal - fgPrev.value;
+          const sign = diff > 0 ? "+" : "";
+          const cls = diff > 0 ? "up" : diff < 0 ? "down" : "muted";
+          fgDelta = `<span class="${cls}">직전 대비 ${sign}${diff.toFixed(0)} (${fgPrev.date.slice(5)})</span>`;
+        }
+        fgWrap.innerHTML = `
+          <div class="fg-box">
+            <div class="fg-head">
+              <span class="fg-title">Fear &amp; Greed <span class="badge">${fgLabel(fgVal)}</span></span>
+              <div class="fg-controls">
+                <span class="muted" style="font-size:11px;">수동</span>
+                <input id="fgInput" class="fg-input" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="0~100" value="${fgVal ?? ""}" />
+              </div>
+            </div>
+            <div class="fg-svg-wrap">${buildCnnGaugeSvg(fgVal)}</div>
+            <div class="fg-meta">${fgDelta}<span class="muted">Overview · Timeline 기준</span></div>
+          </div>
+        `;
+        document.getElementById("fgInput").addEventListener("change", (e) => {
+          const raw = e.target.value.trim();
+          localState.manual[date] = localState.manual[date] || {};
+          if (raw === "") delete localState.manual[date].FG;
+          else localState.manual[date].FG = Math.max(0, Math.min(100, Number(raw)));
+          saveLocal();
+          renderAll();
+        });
       }
 
       // 지출 목록 (초기값 0 없음)
@@ -341,7 +524,7 @@
           <span>${item.memo || "항목"}</span>
           <span>
             <strong>${fmtWon(item.amount)}</strong>
-            <button class="btn secondary" style="padding:3px 8px;margin-left:8px;" data-idx="${idx}">삭제</button>
+            <button class="btn secondary" style="padding:2px 7px;margin-left:6px;" data-idx="${idx}">삭제</button>
           </span>
         `;
         div.querySelector("button").onclick = () => {
@@ -353,13 +536,12 @@
       });
       document.getElementById("dailyExpTotal").textContent = fmtWon(sum);
 
-      // JSON 패치 미리보기
       const patch = {
         records: {
           [date]: {
             indicators: {
               KRX_GOLD: getIndicatorValue(date, "KRX_GOLD"),
-              FG: getIndicatorValue(date, "FG"),
+              FG: mon ? null : getIndicatorValue(date, "FG"),
             }
           }
         }
@@ -369,10 +551,7 @@
 
     function renderWeekly() {
       const refDate = document.getElementById("dateInput").value;
-      const end = new Date(refDate + "T00:00:00");
-      const start = new Date(end);
-      start.setDate(end.getDate() - 6);
-      const startStr = start.toISOString().slice(0, 10);
+      const startStr = shiftDate(refDate, -6);
       document.getElementById("weekRangeLabel").textContent = `${startStr} ~ ${refDate}`;
 
       const dates = getDatesSorted().filter(d => d >= startStr && d <= refDate);
@@ -380,26 +559,21 @@
       tbody.innerHTML = "";
 
       for (const ind of INDICATORS) {
-        const vals = dates.map(d => getIndicatorValue(d, ind.key)).filter(v => v !== null);
-        let diffText = "-";
-        let pctText = "-";
-        let cls = "muted";
+        const vals = dates
+          .filter(d => !(ind.market === "US" && isMonday(d)))
+          .map(d => getIndicatorValue(d, ind.key))
+          .filter(v => v !== null);
+        let diffText = "-", pctText = "-", cls = "muted";
         if (vals.length >= 2) {
-          const first = vals[0];
-          const last = vals[vals.length - 1];
-          const diff = last - first;
-          const pct = first !== 0 ? (diff / first) * 100 : 0;
+          const diff = vals[vals.length - 1] - vals[0];
+          const pct = vals[0] !== 0 ? (diff / vals[0]) * 100 : 0;
           const sign = diff > 0 ? "+" : "";
           diffText = `${sign}${diff.toFixed(2)}`;
           pctText = `${sign}${pct.toFixed(2)}%`;
           cls = diff > 0 ? "up" : diff < 0 ? "down" : "muted";
         }
         const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td><strong>${ind.label}</strong></td>
-          <td class="${cls}"><strong>${diffText}</strong></td>
-          <td class="${cls}">${pctText}</td>
-        `;
+        tr.innerHTML = `<td><strong>${ind.label}</strong></td><td class="${cls}"><strong>${diffText}</strong></td><td class="${cls}">${pctText}</td>`;
         tbody.appendChild(tr);
       }
 
@@ -407,9 +581,7 @@
       const breakdown = document.getElementById("weeklyExpBreakdown");
       breakdown.innerHTML = "";
       for (let i = 0; i < 7; i++) {
-        const d = new Date(start);
-        d.setDate(start.getDate() + i);
-        const ds = d.toISOString().slice(0, 10);
+        const ds = shiftDate(startStr, i);
         const daySum = (localState.expenses[ds] || []).reduce((a, b) => a + Number(b.amount || 0), 0);
         weekSum += daySum;
         const row = document.createElement("div");
@@ -428,13 +600,14 @@
       const tbody = document.getElementById("monthlyIndicatorsBody");
       tbody.innerHTML = "";
       for (const ind of INDICATORS) {
-        const vals = dates.map(d => getIndicatorValue(d, ind.key)).filter(v => v !== null);
+        const vals = dates
+          .filter(d => !(ind.market === "US" && isMonday(d)))
+          .map(d => getIndicatorValue(d, ind.key))
+          .filter(v => v !== null);
         let diffText = "-", maxText = "-", minText = "-", cls = "muted";
         if (vals.length > 0) {
-          const maxV = Math.max(...vals);
-          const minV = Math.min(...vals);
-          maxText = fmtNum(maxV);
-          minText = fmtNum(minV);
+          maxText = fmtNum(Math.max(...vals));
+          minText = fmtNum(Math.min(...vals));
           if (vals.length >= 2) {
             const diff = vals[vals.length - 1] - vals[0];
             const sign = diff > 0 ? "+" : "";
@@ -443,12 +616,7 @@
           }
         }
         const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td><strong>${ind.label}</strong></td>
-          <td class="${cls}"><strong>${diffText}</strong></td>
-          <td>${maxText}</td>
-          <td>${minText}</td>
-        `;
+        tr.innerHTML = `<td><strong>${ind.label}</strong></td><td class="${cls}"><strong>${diffText}</strong></td><td>${maxText}</td><td>${minText}</td>`;
         tbody.appendChild(tr);
       }
 
@@ -501,6 +669,25 @@
       };
     });
 
+    document.getElementById("prevDayBtn").onclick = () => {
+      const d = shiftDate(document.getElementById("dateInput").value, -1);
+      document.getElementById("dateInput").value = d;
+      document.getElementById("monthInput").value = d.slice(0, 7);
+      renderAll();
+    };
+    document.getElementById("nextDayBtn").onclick = () => {
+      const d = shiftDate(document.getElementById("dateInput").value, 1);
+      document.getElementById("dateInput").value = d;
+      document.getElementById("monthInput").value = d.slice(0, 7);
+      renderAll();
+    };
+    document.getElementById("todayBtn").onclick = () => {
+      const d = new Date().toISOString().slice(0, 10);
+      document.getElementById("dateInput").value = d;
+      document.getElementById("monthInput").value = d.slice(0, 7);
+      renderAll();
+    };
+
     document.getElementById("addExpBtn").onclick = () => {
       const date = document.getElementById("dateInput").value;
       const memo = document.getElementById("expMemo").value.trim();
@@ -520,7 +707,7 @@
         await navigator.clipboard.writeText(txt);
         alert("수동값 JSON 패치를 복사했습니다.");
       } catch {
-        alert("미리보기 칸에서 직접 복사해 주세요.");
+        alert("패치 보기를 열어 직접 복사해 주세요.");
       }
     };
 
