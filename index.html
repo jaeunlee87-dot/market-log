@@ -174,6 +174,45 @@
       margin-top: 2px;
     }
 
+    /* 메모 / 주간 정리 자동 높이 입력칸 */
+    .memo-box {
+      margin-top: 8px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      background: #fcfdff;
+    }
+    .memo-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .auto-textarea {
+      width: 100%;
+      min-height: 72px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text);
+      background: #fff;
+      resize: none;
+      overflow: hidden;
+      display: block;
+    }
+    .auto-textarea.sunday-review {
+      min-height: 140px;
+    }
+    .auto-textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
     .exp-form { display: grid; grid-template-columns: 1fr 105px auto; gap: 6px; margin-bottom: 8px; }
     .exp-item {
       display: flex;
@@ -231,8 +270,9 @@
 
         <div class="grid-compact" id="cardsGrid"></div>
         <div id="fgSection"></div>
+        <div id="memoSection"></div>
 
-        <details class="patch-details">
+        <details class="patch-details" id="patchDetails">
           <summary>수동 입력 JSON 패치 보기 (GitHub 반영용)</summary>
           <textarea id="patchPreview" class="note-box" readonly></textarea>
         </details>
@@ -340,16 +380,26 @@
     function loadLocal() {
       try {
         const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-        return { manual: raw.manual || {}, expenses: raw.expenses || {} };
+        return {
+          manual: raw.manual || {},
+          expenses: raw.expenses || {},
+          memos: raw.memos || {},
+        };
       } catch {
-        return { manual: {}, expenses: {} };
+        return { manual: {}, expenses: {}, memos: {} };
       }
     }
     function saveLocal() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         manual: localState.manual || {},
-        expenses: localState.expenses || {}
+        expenses: localState.expenses || {},
+        memos: localState.memos || {},
       }));
+    }
+    function autoResizeTextarea(el) {
+      if (!el) return;
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
     }
     function fmtNum(v) {
       if (v === null || v === undefined || v === "" || Number.isNaN(Number(v))) return "-";
@@ -379,12 +429,14 @@
     }
     function getSessionType(dateStr) {
       const day = parseYmd(dateStr).getDay();
+      if (day === 0) return "SUN_REVIEW";
       if (day === 1) return "MON_KR";
       if (day === 6) return "SAT_US";
       return "ALL";
     }
     function isIndicatorVisibleOnDate(ind, dateStr) {
       const session = getSessionType(dateStr);
+      if (session === "SUN_REVIEW") return false;
       if (session === "MON_KR") return ind.market === "KR";
       if (session === "SAT_US") return ind.market === "US";
       return true;
@@ -524,133 +576,179 @@
     function renderDaily() {
       const date = document.getElementById("dateInput").value;
       const session = getSessionType(date);
-      const badgeText = session === "MON_KR" ? "월요일 · 국장만" : session === "SAT_US" ? "토요일 · 미장만" : "전체 지표";
+      const isSunday = session === "SUN_REVIEW";
+      const badgeText = isSunday
+        ? "일요일 · 주간 정리"
+        : session === "MON_KR"
+          ? "월요일 · 국장만"
+          : session === "SAT_US"
+            ? "토요일 · 미장만"
+            : "전체 지표";
       document.getElementById("daySessionBadge").textContent = badgeText;
 
-      const visibleIndicators = INDICATORS.filter(ind => ind.key !== "FG" && isIndicatorVisibleOnDate(ind, date));
       const grid = document.getElementById("cardsGrid");
-      grid.innerHTML = "";
-
-      for (const ind of visibleIndicators) {
-        const val = getIndicatorValue(date, ind.key);
-        const prev = getPrevValidValue(date, ind.key);
-        let deltaHtml = `<span class="muted">직전 값 없음</span>`;
-        if (val !== null && prev !== null) {
-          const diff = val - prev.value;
-          const pct = prev.value !== 0 ? (diff / prev.value) * 100 : 0;
-          const cls = diff > 0 ? "up" : diff < 0 ? "down" : "muted";
-          const sign = diff > 0 ? "+" : "";
-          deltaHtml = `<span class="${cls}">${sign}${diff.toFixed(2)} (${sign}${pct.toFixed(2)}%)</span>`;
-        }
-
-        const card = document.createElement("div");
-        card.className = "card";
-        const isEditing = !!editingState?.[date]?.[ind.key];
-
-        if (ind.manual && (val === null || isEditing)) {
-          card.innerHTML = `
-            <div class="card-top"><span>${ind.label}</span><span class="badge">${ind.tag}</span></div>
-            <input class="inline-num" type="number" step="any" inputmode="decimal" placeholder="입력" value="${val ?? ""}" />
-            <div class="delta">${deltaHtml}</div>
-          `;
-          const inp = card.querySelector("input");
-          let committed = false;
-          const finish = () => {
-            if (committed) return;
-            committed = true;
-            commitManualValue(date, ind.key, inp.value);
-          };
-          inp.addEventListener("change", finish);
-          inp.addEventListener("blur", finish);
-          inp.addEventListener("keydown", (e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              finish();
-            }
-          });
-          if (isEditing) setTimeout(() => inp.focus(), 0);
-        } else if (ind.manual) {
-          card.innerHTML = `
-            <div class="card-top"><span>${ind.label}</span><span class="badge">${ind.tag}</span></div>
-            <div class="val-big val-editable" title="클릭해서 수정">${fmtNum(val)}</div>
-            <div class="delta">${deltaHtml}</div>
-          `;
-          card.querySelector(".val-editable").addEventListener("click", () => {
-            editingState[date] = editingState[date] || {};
-            editingState[date][ind.key] = true;
-            renderDaily();
-          });
-        } else {
-          card.innerHTML = `
-            <div class="card-top"><span>${ind.label}</span><span class="badge">${ind.tag}</span></div>
-            <div class="val-big">${val === null ? "휴장" : fmtNum(val)}</div>
-            <div class="delta">${deltaHtml}</div>
-          `;
-        }
-        grid.appendChild(card);
-      }
-
       const fgWrap = document.getElementById("fgSection");
-      if (session === "MON_KR") {
-        fgWrap.innerHTML = "";
+      const memoWrap = document.getElementById("memoSection");
+      const patchDetails = document.getElementById("patchDetails");
+
+      grid.innerHTML = "";
+      fgWrap.innerHTML = "";
+
+      if (isSunday) {
+        grid.style.display = "none";
+        patchDetails.style.display = "none";
       } else {
-        const fgVal = getIndicatorValue(date, "FG");
-        const fgPrev = getPrevValidValue(date, "FG");
-        const fgEditing = !!editingState?.[date]?.FG;
-        let fgDelta = `<span class="muted">직전 값 없음</span>`;
-        if (fgVal !== null && fgPrev !== null) {
-          const diff = fgVal - fgPrev.value;
-          const sign = diff > 0 ? "+" : "";
-          const cls = diff > 0 ? "up" : diff < 0 ? "down" : "muted";
-          fgDelta = `<span class="${cls}">직전 대비 ${sign}${diff.toFixed(0)} (${fgPrev.date.slice(5)})</span>`;
+        grid.style.display = "";
+        patchDetails.style.display = "";
+
+        const visibleIndicators = INDICATORS.filter(ind => ind.key !== "FG" && isIndicatorVisibleOnDate(ind, date));
+        for (const ind of visibleIndicators) {
+          const val = getIndicatorValue(date, ind.key);
+          const prev = getPrevValidValue(date, ind.key);
+          let deltaHtml = `<span class="muted">직전 값 없음</span>`;
+          if (val !== null && prev !== null) {
+            const diff = val - prev.value;
+            const pct = prev.value !== 0 ? (diff / prev.value) * 100 : 0;
+            const cls = diff > 0 ? "up" : diff < 0 ? "down" : "muted";
+            const sign = diff > 0 ? "+" : "";
+            deltaHtml = `<span class="${cls}">${sign}${diff.toFixed(2)} (${sign}${pct.toFixed(2)}%)</span>`;
+          }
+
+          const card = document.createElement("div");
+          card.className = "card";
+          const isEditing = !!editingState?.[date]?.[ind.key];
+
+          if (ind.manual && (val === null || isEditing)) {
+            card.innerHTML = `
+              <div class="card-top"><span>${ind.label}</span><span class="badge">${ind.tag}</span></div>
+              <input class="inline-num" type="number" step="any" inputmode="decimal" placeholder="입력" value="${val ?? ""}" />
+              <div class="delta">${deltaHtml}</div>
+            `;
+            const inp = card.querySelector("input");
+            let committed = false;
+            const finish = () => {
+              if (committed) return;
+              committed = true;
+              commitManualValue(date, ind.key, inp.value);
+            };
+            inp.addEventListener("change", finish);
+            inp.addEventListener("blur", finish);
+            inp.addEventListener("keydown", (e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                finish();
+              }
+            });
+            if (isEditing) setTimeout(() => inp.focus(), 0);
+          } else if (ind.manual) {
+            card.innerHTML = `
+              <div class="card-top"><span>${ind.label}</span><span class="badge">${ind.tag}</span></div>
+              <div class="val-big val-editable" title="클릭해서 수정">${fmtNum(val)}</div>
+              <div class="delta">${deltaHtml}</div>
+            `;
+            card.querySelector(".val-editable").addEventListener("click", () => {
+              editingState[date] = editingState[date] || {};
+              editingState[date][ind.key] = true;
+              renderDaily();
+            });
+          } else {
+            card.innerHTML = `
+              <div class="card-top"><span>${ind.label}</span><span class="badge">${ind.tag}</span></div>
+              <div class="val-big">${val === null ? "휴장" : fmtNum(val)}</div>
+              <div class="delta">${deltaHtml}</div>
+            `;
+          }
+          grid.appendChild(card);
         }
 
-        const fgControlHtml = (fgVal === null || fgEditing)
-          ? `<input id="fgInput" class="fg-input" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="0~100" value="${fgVal ?? ""}" />`
-          : `<button id="fgEditBtn" class="btn secondary" type="button" style="font-size:15px;font-weight:800;padding:3px 9px;letter-spacing:-0.02em;">${Math.round(fgVal)}</button>`;
+        if (session !== "MON_KR") {
+          const fgVal = getIndicatorValue(date, "FG");
+          const fgPrev = getPrevValidValue(date, "FG");
+          const fgEditing = !!editingState?.[date]?.FG;
+          let fgDelta = `<span class="muted">직전 값 없음</span>`;
+          if (fgVal !== null && fgPrev !== null) {
+            const diff = fgVal - fgPrev.value;
+            const sign = diff > 0 ? "+" : "";
+            const cls = diff > 0 ? "up" : diff < 0 ? "down" : "muted";
+            fgDelta = `<span class="${cls}">직전 대비 ${sign}${diff.toFixed(0)} (${fgPrev.date.slice(5)})</span>`;
+          }
 
-        fgWrap.innerHTML = `
-          <div class="fg-box">
-            <div class="fg-head">
-              <span class="fg-title">Fear &amp; Greed <span class="badge">${fgLabel(fgVal)}</span></span>
-              <div class="fg-controls">
-                <span class="muted" style="font-size:11px;">${fgVal === null || fgEditing ? "수동" : "클릭 수정"}</span>
-                ${fgControlHtml}
+          const fgControlHtml = (fgVal === null || fgEditing)
+            ? `<input id="fgInput" class="fg-input" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="0~100" value="${fgVal ?? ""}" />`
+            : `<button id="fgEditBtn" class="btn secondary" type="button" style="font-size:15px;font-weight:800;padding:3px 9px;letter-spacing:-0.02em;">${Math.round(fgVal)}</button>`;
+
+          fgWrap.innerHTML = `
+            <div class="fg-box">
+              <div class="fg-head">
+                <span class="fg-title">Fear &amp; Greed <span class="badge">${fgLabel(fgVal)}</span></span>
+                <div class="fg-controls">
+                  <span class="muted" style="font-size:11px;">${fgVal === null || fgEditing ? "수동" : "클릭 수정"}</span>
+                  ${fgControlHtml}
+                </div>
               </div>
+              <div class="fg-svg-wrap">${buildCnnGaugeSvg(fgVal)}</div>
+              <div class="fg-meta">${fgDelta}<span class="muted">Overview · Timeline 기준</span></div>
             </div>
-            <div class="fg-svg-wrap">${buildCnnGaugeSvg(fgVal)}</div>
-            <div class="fg-meta">${fgDelta}<span class="muted">Overview · Timeline 기준</span></div>
-          </div>
-        `;
+          `;
 
-        const fgInp = document.getElementById("fgInput");
-        if (fgInp) {
-          let committed = false;
-          const finishFg = () => {
-            if (committed) return;
-            committed = true;
-            commitManualValue(date, "FG", fgInp.value);
-          };
-          fgInp.addEventListener("change", finishFg);
-          fgInp.addEventListener("blur", finishFg);
-          fgInp.addEventListener("keydown", (e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              finishFg();
-            }
-          });
-          if (fgEditing) setTimeout(() => fgInp.focus(), 0);
-        }
+          const fgInp = document.getElementById("fgInput");
+          if (fgInp) {
+            let committed = false;
+            const finishFg = () => {
+              if (committed) return;
+              committed = true;
+              commitManualValue(date, "FG", fgInp.value);
+            };
+            fgInp.addEventListener("change", finishFg);
+            fgInp.addEventListener("blur", finishFg);
+            fgInp.addEventListener("keydown", (e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                finishFg();
+              }
+            });
+            if (fgEditing) setTimeout(() => fgInp.focus(), 0);
+          }
 
-        const fgBtn = document.getElementById("fgEditBtn");
-        if (fgBtn) {
-          fgBtn.addEventListener("click", () => {
-            editingState[date] = editingState[date] || {};
-            editingState[date].FG = true;
-            renderDaily();
-          });
+          const fgBtn = document.getElementById("fgEditBtn");
+          if (fgBtn) {
+            fgBtn.addEventListener("click", () => {
+              editingState[date] = editingState[date] || {};
+              editingState[date].FG = true;
+              renderDaily();
+            });
+          }
         }
       }
+
+      // 메모(월~토) / 주간 정리(일) 자동 높이 입력칸
+      const memoText = localState.memos?.[date] || "";
+      memoWrap.innerHTML = `
+        <div class="memo-box" style="${isSunday ? "margin-top:0;" : ""}">
+          <div class="memo-head">
+            <span>${isSunday ? "주간 정리" : "메모"}</span>
+            <span class="muted" style="font-weight:600;font-size:11px;">자동 저장</span>
+          </div>
+          <textarea
+            id="dailyMemoInput"
+            class="auto-textarea ${isSunday ? "sunday-review" : ""}"
+            placeholder="${isSunday ? "이번 주 시장 흐름, 투자 판단, 회고를 자유롭게 정리해 보세요." : "오늘 시장 메모나 생각을 자유롭게 적어 보세요."}"
+          ></textarea>
+        </div>
+      `;
+      const memoEl = document.getElementById("dailyMemoInput");
+      memoEl.value = memoText;
+      autoResizeTextarea(memoEl);
+      memoEl.addEventListener("input", () => {
+        autoResizeTextarea(memoEl);
+        localState.memos = localState.memos || {};
+        if (memoEl.value.trim() === "") {
+          delete localState.memos[date];
+        } else {
+          localState.memos[date] = memoEl.value;
+        }
+        saveLocal();
+      });
 
       const list = localState.expenses[date] || [];
       const expList = document.getElementById("expList");
@@ -680,8 +778,8 @@
         records: {
           [date]: {
             indicators: {
-              KRX_GOLD: session === "SAT_US" ? null : getIndicatorValue(date, "KRX_GOLD"),
-              FG: session === "MON_KR" ? null : getIndicatorValue(date, "FG"),
+              KRX_GOLD: (session === "SAT_US" || isSunday) ? null : getIndicatorValue(date, "KRX_GOLD"),
+              FG: (session === "MON_KR" || isSunday) ? null : getIndicatorValue(date, "FG"),
             }
           }
         }
