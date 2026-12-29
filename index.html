@@ -57,6 +57,7 @@
       border-radius: 8px;
       padding: 6px 8px;
       font-size: 13px;
+      font-family: inherit;
       background: #fff;
       color: var(--text);
     }
@@ -71,8 +72,8 @@
       cursor: pointer;
     }
     button.btn.secondary { background: #fff; color: var(--text); border-color: var(--line); }
+    button.week-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-    /* 일간 한 화면 압축 그리드 */
     .grid-compact {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -102,14 +103,23 @@
       font-size: 10px;
       white-space: nowrap;
     }
-    .val-big { font-size: 16px; font-weight: 800; line-height: 1.2; }
+    .val-big {
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
     .inline-num {
       width: 100%;
       border: 1px dashed #94a3b8;
       border-radius: 6px;
-      padding: 3px 6px;
-      font-size: 15px;
+      padding: 2px 6px;
+      font-family: inherit;
+      font-size: 16px;
       font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
       background: #fff;
       color: var(--text);
     }
@@ -118,7 +128,6 @@
     .down { color: var(--down); }
     .muted { color: var(--muted); }
 
-    /* CNN 스타일 Fear & Greed 게이지 */
     .fg-box {
       margin-top: 8px;
       border: 1px solid var(--line);
@@ -136,13 +145,16 @@
     .fg-title { font-size: 12px; font-weight: 800; }
     .fg-controls { display: flex; align-items: center; gap: 6px; }
     .fg-input {
-      width: 74px;
+      width: 78px;
       border: 1px dashed #94a3b8;
       border-radius: 6px;
-      padding: 3px 6px;
-      font-size: 13px;
+      padding: 2px 6px;
+      font-family: inherit;
+      font-size: 16px;
       font-weight: 800;
+      letter-spacing: -0.02em;
       text-align: right;
+      color: var(--text);
     }
     .fg-svg-wrap { max-width: 360px; margin: 0 auto; }
     .fg-svg { width: 100%; height: auto; display: block; }
@@ -197,15 +209,15 @@
       <div class="panel">
         <div class="row-head">
           <div class="date-bar">
-            <button class="btn secondary" id="prevDayBtn">&lt;</button>
+            <button class="btn secondary" id="prevDayBtn" type="button">&lt;</button>
             <input type="date" id="dateInput" />
-            <button class="btn secondary" id="nextDayBtn">&gt;</button>
-            <button class="btn secondary" id="todayBtn">오늘</button>
+            <button class="btn secondary" id="nextDayBtn" type="button">&gt;</button>
+            <button class="btn secondary" id="todayBtn" type="button">오늘</button>
             <span class="badge" id="daySessionBadge"></span>
           </div>
           <div class="date-bar">
-            <button class="btn secondary" id="reloadJsonBtn">JSON 다시읽기</button>
-            <button class="btn" id="copyPatchBtn">수동값 JSON 복사</button>
+            <button class="btn secondary" id="reloadJsonBtn" type="button">JSON 다시읽기</button>
+            <button class="btn" id="copyPatchBtn" type="button">수동값 JSON 복사</button>
           </div>
         </div>
 
@@ -226,7 +238,7 @@
         <div class="exp-form">
           <input type="text" id="expMemo" placeholder="항목 (예: 점심, 커피)" />
           <input type="number" id="expAmount" inputmode="numeric" placeholder="금액" min="0" />
-          <button class="btn" id="addExpBtn">추가</button>
+          <button class="btn" id="addExpBtn" type="button">추가</button>
         </div>
         <div id="expList"></div>
       </div>
@@ -236,8 +248,12 @@
       <div class="panel">
         <div class="row-head">
           <strong>지수별 주간 정리</strong>
-          <span class="muted" id="weekRangeLabel"></span>
+          <div class="date-bar">
+            <input type="month" id="weekMonthInput" />
+            <span class="muted" id="weekRangeLabel"></span>
+          </div>
         </div>
+        <div class="date-bar" id="weekButtonsBar" style="margin-bottom:8px;"></div>
         <table>
           <thead>
             <tr>
@@ -298,8 +314,6 @@
 
   <script>
     const STORAGE_KEY = "market_log_state_v3";
-    const KR_KEYS = ["KOSPI", "KRW_USD", "KRX_GOLD"];
-    const US_KEYS = ["SP500", "NASDAQ", "VIX"];
     const INDICATORS = [
       { key: "KOSPI", label: "KOSPI", tag: "KR", manual: false, market: "KR" },
       { key: "KRW_USD", label: "KRW/USD", tag: "FX", manual: false, market: "KR" },
@@ -312,6 +326,7 @@
 
     let remoteRecords = {};
     let localState = loadLocal();
+    let selectedWeekIdx = 0;
 
     function loadLocal() {
       try {
@@ -331,14 +346,68 @@
     function fmtWon(v) {
       return `${Number(v || 0).toLocaleString("ko-KR")}원`;
     }
-    function isMonday(dateStr) {
-      return new Date(dateStr + "T00:00:00").getDay() === 1;
+
+    // 로컬 날짜 안전 파싱/이동 (UTC 오차 및 2일 점프 방지)
+    function parseYmd(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      return new Date(y, (m || 1) - 1, d || 1);
+    }
+    function formatYmd(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
     }
     function shiftDate(dateStr, deltaDays) {
-      const d = new Date(dateStr + "T00:00:00");
+      const d = parseYmd(dateStr);
       d.setDate(d.getDate() + deltaDays);
-      return d.toISOString().slice(0, 10);
+      return formatYmd(d);
     }
+    function getTodayYmd() {
+      return formatYmd(new Date());
+    }
+    function getSessionType(dateStr) {
+      const day = parseYmd(dateStr).getDay();
+      if (day === 1) return "MON_KR";
+      if (day === 6) return "SAT_US";
+      return "ALL";
+    }
+    function isIndicatorVisibleOnDate(ind, dateStr) {
+      const session = getSessionType(dateStr);
+      if (session === "MON_KR") return ind.market === "KR";
+      if (session === "SAT_US") return ind.market === "US";
+      return true;
+    }
+
+    // 월 기준 주차 계산: 매월 1일부터 시작, 월~일 경계로 자르고 말일이 마지막 주 끝
+    function getMonthWeeks(ym) {
+      const [y, m] = ym.split("-").map(Number);
+      const lastDay = new Date(y, m, 0).getDate();
+      const weeks = [];
+      let startDay = 1;
+      let weekNo = 1;
+
+      while (startDay <= lastDay) {
+        const startDate = new Date(y, m - 1, startDay);
+        const dow = startDate.getDay(); // 0=일, 1=월, ..., 6=토
+        const daysToSunday = dow === 0 ? 0 : 7 - dow;
+        const endDay = Math.min(lastDay, startDay + daysToSunday);
+        weeks.push({
+          index: weekNo - 1,
+          label: `${weekNo}주차`,
+          start: `${ym}-${String(startDay).padStart(2, "0")}`,
+          end: `${ym}-${String(endDay).padStart(2, "0")}`,
+        });
+        startDay = endDay + 1;
+        weekNo += 1;
+      }
+      return weeks;
+    }
+    function findWeekIndexForDate(weeks, dateStr) {
+      const idx = weeks.findIndex(w => dateStr >= w.start && dateStr <= w.end);
+      return idx >= 0 ? idx : 0;
+    }
+
     function getDatesSorted() {
       const s = new Set([...Object.keys(remoteRecords || {}), ...Object.keys(localState.manual || {})]);
       return Array.from(s).sort();
@@ -358,6 +427,7 @@
       }
       return null;
     }
+
     function fgLabel(score) {
       if (score === null || Number.isNaN(score)) return "미입력";
       if (score < 25) return "EXTREME FEAR";
@@ -429,10 +499,11 @@
 
     function renderDaily() {
       const date = document.getElementById("dateInput").value;
-      const mon = isMonday(date);
-      document.getElementById("daySessionBadge").textContent = mon ? "월요일 · 국장만" : "전체 지표";
+      const session = getSessionType(date);
+      const badgeText = session === "MON_KR" ? "월요일 · 국장만" : session === "SAT_US" ? "토요일 · 미장만" : "전체 지표";
+      document.getElementById("daySessionBadge").textContent = badgeText;
 
-      const visibleIndicators = INDICATORS.filter(ind => ind.key !== "FG" && (!mon || ind.market === "KR"));
+      const visibleIndicators = INDICATORS.filter(ind => ind.key !== "FG" && isIndicatorVisibleOnDate(ind, date));
       const grid = document.getElementById("cardsGrid");
       grid.innerHTML = "";
 
@@ -474,9 +545,8 @@
         grid.appendChild(card);
       }
 
-      // CNN Fear & Greed (월요일은 숨김)
       const fgWrap = document.getElementById("fgSection");
-      if (mon) {
+      if (session === "MON_KR") {
         fgWrap.innerHTML = "";
       } else {
         const fgVal = getIndicatorValue(date, "FG");
@@ -511,7 +581,6 @@
         });
       }
 
-      // 지출 목록 (초기값 0 없음)
       const list = localState.expenses[date] || [];
       const expList = document.getElementById("expList");
       expList.innerHTML = "";
@@ -524,7 +593,7 @@
           <span>${item.memo || "항목"}</span>
           <span>
             <strong>${fmtWon(item.amount)}</strong>
-            <button class="btn secondary" style="padding:2px 7px;margin-left:6px;" data-idx="${idx}">삭제</button>
+            <button class="btn secondary" type="button" style="padding:2px 7px;margin-left:6px;" data-idx="${idx}">삭제</button>
           </span>
         `;
         div.querySelector("button").onclick = () => {
@@ -540,8 +609,8 @@
         records: {
           [date]: {
             indicators: {
-              KRX_GOLD: getIndicatorValue(date, "KRX_GOLD"),
-              FG: mon ? null : getIndicatorValue(date, "FG"),
+              KRX_GOLD: session === "SAT_US" ? null : getIndicatorValue(date, "KRX_GOLD"),
+              FG: session === "MON_KR" ? null : getIndicatorValue(date, "FG"),
             }
           }
         }
@@ -550,17 +619,35 @@
     }
 
     function renderWeekly() {
-      const refDate = document.getElementById("dateInput").value;
-      const startStr = shiftDate(refDate, -6);
-      document.getElementById("weekRangeLabel").textContent = `${startStr} ~ ${refDate}`;
+      const ym = document.getElementById("weekMonthInput").value;
+      const weeks = getMonthWeeks(ym);
+      if (selectedWeekIdx >= weeks.length) selectedWeekIdx = weeks.length - 1;
+      if (selectedWeekIdx < 0) selectedWeekIdx = 0;
 
-      const dates = getDatesSorted().filter(d => d >= startStr && d <= refDate);
+      const bar = document.getElementById("weekButtonsBar");
+      bar.innerHTML = "";
+      weeks.forEach((w, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `btn secondary week-btn ${idx === selectedWeekIdx ? "active" : ""}`;
+        btn.textContent = w.label;
+        btn.onclick = () => {
+          selectedWeekIdx = idx;
+          renderWeekly();
+        };
+        bar.appendChild(btn);
+      });
+
+      const activeWeek = weeks[selectedWeekIdx];
+      document.getElementById("weekRangeLabel").textContent = `${activeWeek.start} ~ ${activeWeek.end}`;
+
+      const dates = getDatesSorted().filter(d => d >= activeWeek.start && d <= activeWeek.end);
       const tbody = document.getElementById("weeklyIndicatorsBody");
       tbody.innerHTML = "";
 
       for (const ind of INDICATORS) {
         const vals = dates
-          .filter(d => !(ind.market === "US" && isMonday(d)))
+          .filter(d => isIndicatorVisibleOnDate(ind, d))
           .map(d => getIndicatorValue(d, ind.key))
           .filter(v => v !== null);
         let diffText = "-", pctText = "-", cls = "muted";
@@ -580,28 +667,28 @@
       let weekSum = 0;
       const breakdown = document.getElementById("weeklyExpBreakdown");
       breakdown.innerHTML = "";
-      for (let i = 0; i < 7; i++) {
-        const ds = shiftDate(startStr, i);
-        const daySum = (localState.expenses[ds] || []).reduce((a, b) => a + Number(b.amount || 0), 0);
+      let cur = activeWeek.start;
+      while (cur <= activeWeek.end) {
+        const daySum = (localState.expenses[cur] || []).reduce((a, b) => a + Number(b.amount || 0), 0);
         weekSum += daySum;
         const row = document.createElement("div");
         row.className = "exp-item";
-        row.innerHTML = `<span>${ds}</span><strong>${fmtWon(daySum)}</strong>`;
+        row.innerHTML = `<span>${cur}</span><strong>${fmtWon(daySum)}</strong>`;
         breakdown.appendChild(row);
+        cur = shiftDate(cur, 1);
       }
       document.getElementById("weeklyExpSum").textContent = fmtWon(weekSum);
     }
 
     function renderMonthly() {
       const ym = document.getElementById("monthInput").value;
-      const [y, m] = ym.split("-").map(Number);
       const dates = getDatesSorted().filter(d => d.startsWith(ym + "-"));
 
       const tbody = document.getElementById("monthlyIndicatorsBody");
       tbody.innerHTML = "";
       for (const ind of INDICATORS) {
         const vals = dates
-          .filter(d => !(ind.market === "US" && isMonday(d)))
+          .filter(d => isIndicatorVisibleOnDate(ind, d))
           .map(d => getIndicatorValue(d, ind.key))
           .filter(v => v !== null);
         let diffText = "-", maxText = "-", minText = "-", cls = "muted";
@@ -620,22 +707,20 @@
         tbody.appendChild(tr);
       }
 
-      const lastDay = new Date(y, m, 0).getDate();
-      const weekTotals = [];
+      const weeks = getMonthWeeks(ym);
       let monthSum = 0;
-      for (let day = 1; day <= lastDay; day++) {
-        const weekIdx = Math.floor((day - 1) / 7);
-        const ds = `${ym}-${String(day).padStart(2, "0")}`;
-        const daySum = (localState.expenses[ds] || []).reduce((a, b) => a + Number(b.amount || 0), 0);
-        weekTotals[weekIdx] = (weekTotals[weekIdx] || 0) + daySum;
-        monthSum += daySum;
-      }
-
       const wBody = document.getElementById("monthlyWeeksBody");
       wBody.innerHTML = "";
-      weekTotals.forEach((sum, i) => {
+      weeks.forEach(w => {
+        let sum = 0;
+        let cur = w.start;
+        while (cur <= w.end) {
+          sum += (localState.expenses[cur] || []).reduce((a, b) => a + Number(b.amount || 0), 0);
+          cur = shiftDate(cur, 1);
+        }
+        monthSum += sum;
         const tr = document.createElement("tr");
-        tr.innerHTML = `<td>${i + 1}주차</td><td><strong>${fmtWon(sum)}</strong></td>`;
+        tr.innerHTML = `<td>${w.label}</td><td><strong>${fmtWon(sum)}</strong></td>`;
         wBody.appendChild(tr);
       });
       document.getElementById("monthlyExpSum").textContent = fmtWon(monthSum);
@@ -669,24 +754,19 @@
       };
     });
 
-    document.getElementById("prevDayBtn").onclick = () => {
-      const d = shiftDate(document.getElementById("dateInput").value, -1);
-      document.getElementById("dateInput").value = d;
-      document.getElementById("monthInput").value = d.slice(0, 7);
+    function setDailyDate(newYmd) {
+      if (!newYmd) return;
+      document.getElementById("dateInput").value = newYmd;
+      const ym = newYmd.slice(0, 7);
+      document.getElementById("monthInput").value = ym;
+      document.getElementById("weekMonthInput").value = ym;
+      selectedWeekIdx = findWeekIndexForDate(getMonthWeeks(ym), newYmd);
       renderAll();
-    };
-    document.getElementById("nextDayBtn").onclick = () => {
-      const d = shiftDate(document.getElementById("dateInput").value, 1);
-      document.getElementById("dateInput").value = d;
-      document.getElementById("monthInput").value = d.slice(0, 7);
-      renderAll();
-    };
-    document.getElementById("todayBtn").onclick = () => {
-      const d = new Date().toISOString().slice(0, 10);
-      document.getElementById("dateInput").value = d;
-      document.getElementById("monthInput").value = d.slice(0, 7);
-      renderAll();
-    };
+    }
+
+    document.getElementById("prevDayBtn").onclick = () => setDailyDate(shiftDate(document.getElementById("dateInput").value, -1));
+    document.getElementById("nextDayBtn").onclick = () => setDailyDate(shiftDate(document.getElementById("dateInput").value, 1));
+    document.getElementById("todayBtn").onclick = () => setDailyDate(getTodayYmd());
 
     document.getElementById("addExpBtn").onclick = () => {
       const date = document.getElementById("dateInput").value;
@@ -712,16 +792,27 @@
     };
 
     document.getElementById("reloadJsonBtn").onclick = loadRemoteJson;
-    document.getElementById("dateInput").onchange = () => {
-      const d = document.getElementById("dateInput").value;
-      document.getElementById("monthInput").value = d.slice(0, 7);
-      renderAll();
+    document.getElementById("dateInput").onchange = (e) => setDailyDate(e.target.value);
+    document.getElementById("monthInput").onchange = (e) => {
+      const ym = e.target.value;
+      document.getElementById("weekMonthInput").value = ym;
+      selectedWeekIdx = 0;
+      renderWeekly();
+      renderMonthly();
     };
-    document.getElementById("monthInput").onchange = renderMonthly;
+    document.getElementById("weekMonthInput").onchange = (e) => {
+      const ym = e.target.value;
+      document.getElementById("monthInput").value = ym;
+      selectedWeekIdx = 0;
+      renderWeekly();
+      renderMonthly();
+    };
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getTodayYmd();
     document.getElementById("dateInput").value = today;
     document.getElementById("monthInput").value = today.slice(0, 7);
+    document.getElementById("weekMonthInput").value = today.slice(0, 7);
+    selectedWeekIdx = findWeekIndexForDate(getMonthWeeks(today.slice(0, 7)), today);
     loadRemoteJson();
   </script>
 </body>
