@@ -333,7 +333,7 @@
           <thead>
             <tr>
               <th>지수</th>
-              <th>월간 등락폭</th>
+              <th>월간 등락률</th>
               <th>최고값</th>
               <th>최저값</th>
             </tr>
@@ -860,19 +860,22 @@
           .filter(d => isIndicatorVisibleOnDate(ind, d))
           .map(d => getIndicatorValue(d, ind.key))
           .filter(v => v !== null);
-        let diffText = "-", maxText = "-", minText = "-", cls = "muted";
+        let pctText = "-", maxText = "-", minText = "-", cls = "muted";
         if (vals.length > 0) {
           maxText = fmtNum(Math.max(...vals));
           minText = fmtNum(Math.min(...vals));
           if (vals.length >= 2) {
-            const diff = vals[vals.length - 1] - vals[0];
-            const sign = diff > 0 ? "+" : "";
-            diffText = `${sign}${diff.toFixed(2)}`;
+            const first = vals[0];
+            const last = vals[vals.length - 1];
+            const diff = last - first;
+            const pct = first !== 0 ? (diff / first) * 100 : 0;
+            const sign = pct > 0 ? "+" : "";
+            pctText = `${sign}${pct.toFixed(2)}%`;
             cls = diff > 0 ? "up" : diff < 0 ? "down" : "muted";
           }
         }
         const tr = document.createElement("tr");
-        tr.innerHTML = `<td><strong>${ind.label}</strong></td><td class="${cls}"><strong>${diffText}</strong></td><td>${maxText}</td><td>${minText}</td>`;
+        tr.innerHTML = `<td><strong>${ind.label}</strong></td><td class="${cls}"><strong>${pctText}</strong></td><td>${maxText}</td><td>${minText}</td>`;
         tbody.appendChild(tr);
       }
 
