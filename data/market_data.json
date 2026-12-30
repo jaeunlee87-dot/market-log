@@ -32,12 +32,23 @@
         "KRX_GOLD": 155770,
         "FG": null
       }
+    },
+    "2026-12-30": {
+      "indicators": {
+        "KOSPI": 5177.8,
+        "KRW_USD": 1332.46,
+        "SP500": 7393.4,
+        "NASDAQ": 24936.33,
+        "VIX": 15.55,
+        "KRX_GOLD": null,
+        "FG": null
+      }
     }
   },
-  "updated_at": "2026-12-29T09:35:55.364326+00:00",
+  "updated_at": "2026-12-30T06:55:45.018403+00:00",
   "fx_usd_krw_meta": {
-    "fixed_date": "2026-12-29",
+    "fixed_date": "2026-12-30",
     "fixed_after_1530": true,
-    "fixed_at_kst": "2026-12-29 18:35:51"
+    "fixed_at_kst": "2026-12-30 15:55:40"
   }
 }
