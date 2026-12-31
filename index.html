@@ -348,18 +348,22 @@
       margin-top: 8px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
-    }
-    .cal-total-summary {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-    }
-    .cal-legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px 10px;
+      gap: 3px;
       font-size: 11px;
+      line-height: 1.4;
+      letter-spacing: -0.02em;
+    }
+    .cal-line {
+      white-space: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .cal-line::-webkit-scrollbar { display: none; }
+    .cal-total-summary {
+      font-weight: 700;
+      color: var(--text);
+    }
+    .cal-legend-item {
       color: var(--muted);
     }
 
@@ -371,6 +375,7 @@
       .cal-dots { gap: 2px; }
       .week-meta-bar input[type="month"] { max-width: 122px; font-size: 11px; }
       #weekRangeLabel { font-size: 10px; }
+      .cal-footer { font-size: 10px; }
     }
   </style>
 </head>
@@ -477,8 +482,8 @@
         </div>
         <div class="cal-grid" id="monthlyCalendarGrid"></div>
         <div class="cal-footer">
-          <div class="cal-total-summary" id="monthlyHabitSummary">완료 0/0 (0%)</div>
-          <div class="cal-legend" id="monthlyHabitLegend"></div>
+          <div class="cal-line" id="monthlyHabitLine1"></div>
+          <div class="cal-line" id="monthlyHabitLine2"></div>
         </div>
       </div>
 
@@ -521,11 +526,11 @@
   <script>
     const STORAGE_KEY = "market_log_state_v3";
     const HABITS = [
-      { key: "back", label: "등 스트레칭" },
-      { key: "pelvis", label: "골반 스트레칭" },
-      { key: "hamstring", label: "햄스트링 스트레칭" },
-      { key: "toe", label: "발가락 스트레칭" },
-      { key: "book", label: "책 한쪽 이상 읽기" },
+      { key: "back", label: "등 스트레칭", short: "등" },
+      { key: "pelvis", label: "골반 스트레칭", short: "골반" },
+      { key: "hamstring", label: "햄스트링 스트레칭", short: "햄스트링" },
+      { key: "toe", label: "발가락 스트레칭", short: "발가락" },
+      { key: "book", label: "책 한쪽 이상 읽기", short: "책 한쪽" },
     ];
     const INDICATORS = [
       { key: "KOSPI", label: "KOSPI", tag: "KR", manual: false, market: "KR" },
@@ -1098,13 +1103,17 @@
       }
 
       const pct = totalSlots > 0 ? Math.round((doneTotal / totalSlots) * 100) : 0;
-      document.getElementById("monthlyHabitSummary").textContent = `완료 ${doneTotal}/${totalSlots} (${pct}%)`;
+      const rates = HABITS.map((h, idx) => ({
+        idx: idx + 1,
+        short: h.short,
+        rate: lastDay > 0 ? Math.round((habitCounts[idx] / lastDay) * 100) : 0,
+      }));
+      const line1Items = rates.slice(0, 3).map(r => `<span class="cal-legend-item">${r.idx}. ${r.short}(${r.rate}%)</span>`).join(" ");
+      const line2Items = rates.slice(3).map(r => `<span class="cal-legend-item">${r.idx}. ${r.short}(${r.rate}%)</span>`).join(" ");
 
-      const legend = document.getElementById("monthlyHabitLegend");
-      legend.innerHTML = HABITS.map((h, idx) => {
-        const rate = lastDay > 0 ? Math.round((habitCounts[idx] / lastDay) * 100) : 0;
-        return `<span>${idx + 1}. ${h.label} (${rate}%)</span>`;
-      }).join("");
+      document.getElementById("monthlyHabitLine1").innerHTML =
+        `<span class="cal-total-summary">완료 ${doneTotal}/${totalSlots} (${pct}%)</span> : ${line1Items}`;
+      document.getElementById("monthlyHabitLine2").innerHTML = line2Items;
     }
 
     function renderMonthly() {
