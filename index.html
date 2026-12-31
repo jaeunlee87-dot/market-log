@@ -52,6 +52,9 @@
       flex-wrap: wrap;
     }
     .date-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .week-meta-bar { flex-wrap: nowrap; gap: 6px; }
+    .week-meta-bar input[type="month"] { padding: 5px 6px; font-size: 12px; max-width: 138px; }
+    #weekRangeLabel { font-size: 11px; white-space: nowrap; letter-spacing: -0.02em; }
     input[type="date"], input[type="month"], input[type="number"], input[type="text"] {
       border: 1px solid var(--line);
       border-radius: 8px;
@@ -341,11 +344,21 @@
     .cal-dot.on {
       background: var(--primary);
     }
+    .cal-footer {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cal-total-summary {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
     .cal-legend {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 8px;
+      gap: 6px 10px;
       font-size: 11px;
       color: var(--muted);
     }
@@ -356,6 +369,8 @@
       .cal-day, .cal-empty { min-height: 48px; }
       .cal-dot { width: 5px; height: 5px; }
       .cal-dots { gap: 2px; }
+      .week-meta-bar input[type="month"] { max-width: 122px; font-size: 11px; }
+      #weekRangeLabel { font-size: 10px; }
     }
   </style>
 </head>
@@ -419,7 +434,7 @@
       <div class="panel">
         <div class="row-head">
           <strong>지수별 주간 정리</strong>
-          <div class="date-bar">
+          <div class="date-bar week-meta-bar">
             <input type="month" id="weekMonthInput" />
             <span class="muted" id="weekRangeLabel"></span>
           </div>
@@ -450,7 +465,6 @@
       <div class="panel">
         <div class="row-head">
           <strong>월간 달력 · 습관 트래킹</strong>
-          <span class="muted" id="monthlyHabitSummary">0/0</span>
         </div>
         <div class="cal-dow">
           <div class="sun">일</div>
@@ -462,12 +476,9 @@
           <div class="sat">토</div>
         </div>
         <div class="cal-grid" id="monthlyCalendarGrid"></div>
-        <div class="cal-legend">
-          <span>1. 등 스트레칭</span>
-          <span>2. 골반 스트레칭</span>
-          <span>3. 햄스트링 스트레칭</span>
-          <span>4. 발가락 스트레칭</span>
-          <span>5. 책 한쪽 이상 읽기</span>
+        <div class="cal-footer">
+          <div class="cal-total-summary" id="monthlyHabitSummary">완료 0/0 (0%)</div>
+          <div class="cal-legend" id="monthlyHabitLegend"></div>
         </div>
       </div>
 
@@ -1057,6 +1068,7 @@
         grid.appendChild(empty);
       }
 
+      const habitCounts = HABITS.map(() => 0);
       let doneTotal = 0;
       const totalSlots = lastDay * HABITS.length;
 
@@ -1064,9 +1076,12 @@
         const ymd = `${ym}-${String(day).padStart(2, "0")}`;
         const dayHabits = getDayHabits(ymd);
 
-        const dotsHtml = HABITS.map(h => {
+        const dotsHtml = HABITS.map((h, idx) => {
           const isDone = !!dayHabits[h.key];
-          if (isDone) doneTotal += 1;
+          if (isDone) {
+            doneTotal += 1;
+            habitCounts[idx] += 1;
+          }
           return `<span class="cal-dot ${isDone ? "on" : ""}"></span>`;
         }).join("");
 
@@ -1084,6 +1099,12 @@
 
       const pct = totalSlots > 0 ? Math.round((doneTotal / totalSlots) * 100) : 0;
       document.getElementById("monthlyHabitSummary").textContent = `완료 ${doneTotal}/${totalSlots} (${pct}%)`;
+
+      const legend = document.getElementById("monthlyHabitLegend");
+      legend.innerHTML = HABITS.map((h, idx) => {
+        const rate = lastDay > 0 ? Math.round((habitCounts[idx] / lastDay) * 100) : 0;
+        return `<span>${idx + 1}. ${h.label} (${rate}%)</span>`;
+      }).join("");
     }
 
     function renderMonthly() {
