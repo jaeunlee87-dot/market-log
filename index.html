@@ -482,7 +482,7 @@
         </div>
         <div class="cal-grid" id="monthlyCalendarGrid"></div>
         <div class="cal-footer">
-          <div class="cal-line" id="monthlyHabitLine1"></div>
+          <div class="cal-line cal-total-summary" id="monthlyHabitLine1"></div>
           <div class="cal-line" id="monthlyHabitLine2"></div>
         </div>
       </div>
@@ -1103,17 +1103,13 @@
       }
 
       const pct = totalSlots > 0 ? Math.round((doneTotal / totalSlots) * 100) : 0;
-      const rates = HABITS.map((h, idx) => ({
-        idx: idx + 1,
-        short: h.short,
-        rate: lastDay > 0 ? Math.round((habitCounts[idx] / lastDay) * 100) : 0,
-      }));
-      const line1Items = rates.slice(0, 3).map(r => `<span class="cal-legend-item">${r.idx}. ${r.short}(${r.rate}%)</span>`).join(" ");
-      const line2Items = rates.slice(3).map(r => `<span class="cal-legend-item">${r.idx}. ${r.short}(${r.rate}%)</span>`).join(" ");
+      const ratesHtml = HABITS.map((h, idx) => {
+        const rate = lastDay > 0 ? Math.round((habitCounts[idx] / lastDay) * 100) : 0;
+        return `<span class="cal-legend-item">${idx + 1}. ${h.short}(${rate}%)</span>`;
+      }).join(" ");
 
-      document.getElementById("monthlyHabitLine1").innerHTML =
-        `<span class="cal-total-summary">완료 ${doneTotal}/${totalSlots} (${pct}%)</span> : ${line1Items}`;
-      document.getElementById("monthlyHabitLine2").innerHTML = line2Items;
+      document.getElementById("monthlyHabitLine1").textContent = `완료 ${doneTotal}/${totalSlots} (${pct}%)`;
+      document.getElementById("monthlyHabitLine2").innerHTML = ratesHtml;
     }
 
     function renderMonthly() {
