@@ -213,6 +213,47 @@
       border-color: var(--primary);
     }
 
+    /* 하루 습관 칸 */
+    .habit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .habit-btn {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--line);
+      background: #fcfdff;
+      color: var(--text);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .habit-btn:hover { background: #f8fafc; }
+    .habit-btn.done {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+    .habit-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      flex-shrink: 0;
+    }
+    .habit-btn.done .habit-dot {
+      background: var(--primary);
+    }
+
     .exp-form { display: grid; grid-template-columns: 1fr 105px auto; gap: 6px; margin-bottom: 8px; }
     .exp-item {
       display: flex;
@@ -238,9 +279,83 @@
       background: #f8fafc;
       margin-top: 6px;
     }
+
+    /* 월간 달력 & 항목별 도트 트래킹 */
+    .cal-dow {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+      margin-bottom: 4px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .cal-dow .sun { color: var(--up); }
+    .cal-dow .sat { color: var(--down); }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .cal-empty {
+      min-height: 54px;
+      border-radius: 9px;
+      background: transparent;
+    }
+    .cal-day {
+      min-height: 54px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #fcfdff;
+      padding: 5px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--text);
+    }
+    .cal-day:hover { border-color: var(--primary); background: #f8fafc; }
+    .cal-day.today { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+    .cal-day.selected { background: #eef2f7; }
+    .cal-num {
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .cal-dots {
+      display: flex;
+      gap: 3px;
+      align-items: center;
+      justify-content: center;
+      margin-top: 4px;
+    }
+    .cal-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #cbd5e1;
+    }
+    .cal-dot.on {
+      background: var(--primary);
+    }
+    .cal-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
     @media (max-width: 560px) {
       .grid-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .exp-form { grid-template-columns: 1fr; }
+      .cal-day, .cal-empty { min-height: 48px; }
+      .cal-dot { width: 5px; height: 5px; }
+      .cal-dots { gap: 2px; }
     }
   </style>
 </head>
@@ -290,6 +405,14 @@
         </div>
         <div id="expList"></div>
       </div>
+
+      <div class="panel">
+        <div class="row-head">
+          <strong>하루 습관</strong>
+          <span class="muted" id="dailyHabitCount">0/5</span>
+        </div>
+        <div class="habit-list" id="habitList"></div>
+      </div>
     </div>
 
     <div id="view-weekly" style="display:none;">
@@ -324,6 +447,30 @@
     </div>
 
     <div id="view-monthly" style="display:none;">
+      <div class="panel">
+        <div class="row-head">
+          <strong>월간 달력 · 습관 트래킹</strong>
+          <span class="muted" id="monthlyHabitSummary">0/0</span>
+        </div>
+        <div class="cal-dow">
+          <div class="sun">일</div>
+          <div>월</div>
+          <div>화</div>
+          <div>수</div>
+          <div>목</div>
+          <div>금</div>
+          <div class="sat">토</div>
+        </div>
+        <div class="cal-grid" id="monthlyCalendarGrid"></div>
+        <div class="cal-legend">
+          <span>1. 등 스트레칭</span>
+          <span>2. 골반 스트레칭</span>
+          <span>3. 햄스트링 스트레칭</span>
+          <span>4. 발가락 스트레칭</span>
+          <span>5. 책 한쪽 이상 읽기</span>
+        </div>
+      </div>
+
       <div class="panel">
         <div class="row-head">
           <strong>월간 지수 요약</strong>
@@ -362,6 +509,13 @@
 
   <script>
     const STORAGE_KEY = "market_log_state_v3";
+    const HABITS = [
+      { key: "back", label: "등 스트레칭" },
+      { key: "pelvis", label: "골반 스트레칭" },
+      { key: "hamstring", label: "햄스트링 스트레칭" },
+      { key: "toe", label: "발가락 스트레칭" },
+      { key: "book", label: "책 한쪽 이상 읽기" },
+    ];
     const INDICATORS = [
       { key: "KOSPI", label: "KOSPI", tag: "KR", manual: false, market: "KR" },
       { key: "KRW_USD", label: "KRW/USD", tag: "FX", manual: false, market: "KR" },
@@ -384,9 +538,10 @@
           manual: raw.manual || {},
           expenses: raw.expenses || {},
           memos: raw.memos || {},
+          habits: raw.habits || {},
         };
       } catch {
-        return { manual: {}, expenses: {}, memos: {} };
+        return { manual: {}, expenses: {}, memos: {}, habits: {} };
       }
     }
     function saveLocal() {
@@ -394,6 +549,7 @@
         manual: localState.manual || {},
         expenses: localState.expenses || {},
         memos: localState.memos || {},
+        habits: localState.habits || {},
       }));
     }
     function autoResizeTextarea(el) {
@@ -488,6 +644,18 @@
         if (v !== null) return { date: d, value: v };
       }
       return null;
+    }
+
+    function getDayHabits(date) {
+      return localState.habits?.[date] || {};
+    }
+    function toggleHabit(date, key) {
+      localState.habits = localState.habits || {};
+      const dayHabits = { ...(localState.habits[date] || {}) };
+      dayHabits[key] = !dayHabits[key];
+      localState.habits[date] = dayHabits;
+      saveLocal();
+      renderAll();
     }
 
     function fgLabel(score) {
@@ -774,6 +942,23 @@
       });
       document.getElementById("dailyExpTotal").textContent = fmtWon(sum);
 
+      // 하루 습관 렌더링
+      const dayHabits = getDayHabits(date);
+      const habitList = document.getElementById("habitList");
+      habitList.innerHTML = "";
+      let doneCount = 0;
+      HABITS.forEach(h => {
+        const done = !!dayHabits[h.key];
+        if (done) doneCount += 1;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `habit-btn ${done ? "done" : ""}`;
+        btn.innerHTML = `<span>${h.label}</span><span class="habit-dot"></span>`;
+        btn.onclick = () => toggleHabit(date, h.key);
+        habitList.appendChild(btn);
+      });
+      document.getElementById("dailyHabitCount").textContent = `${doneCount}/${HABITS.length}`;
+
       const patch = {
         records: {
           [date]: {
@@ -849,8 +1034,55 @@
       document.getElementById("weeklyExpSum").textContent = fmtWon(weekSum);
     }
 
+    function renderMonthlyCalendar(ym, selectedDate) {
+      const [y, m] = ym.split("-").map(Number);
+      const firstDow = new Date(y, m - 1, 1).getDay();
+      const lastDay = new Date(y, m, 0).getDate();
+      const today = getTodayYmd();
+
+      const grid = document.getElementById("monthlyCalendarGrid");
+      grid.innerHTML = "";
+
+      for (let i = 0; i < firstDow; i += 1) {
+        const empty = document.createElement("div");
+        empty.className = "cal-empty";
+        grid.appendChild(empty);
+      }
+
+      let doneTotal = 0;
+      const totalSlots = lastDay * HABITS.length;
+
+      for (let day = 1; day <= lastDay; day += 1) {
+        const ymd = `${ym}-${String(day).padStart(2, "0")}`;
+        const dayHabits = getDayHabits(ymd);
+
+        const dotsHtml = HABITS.map(h => {
+          const isDone = !!dayHabits[h.key];
+          if (isDone) doneTotal += 1;
+          return `<span class="cal-dot ${isDone ? "on" : ""}"></span>`;
+        }).join("");
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `cal-day ${ymd === today ? "today" : ""} ${ymd === selectedDate ? "selected" : ""}`;
+        btn.innerHTML = `<span class="cal-num">${day}</span><span class="cal-dots">${dotsHtml}</span>`;
+        btn.onclick = () => {
+          setDailyDate(ymd);
+          switchTab("daily");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        };
+        grid.appendChild(btn);
+      }
+
+      const pct = totalSlots > 0 ? Math.round((doneTotal / totalSlots) * 100) : 0;
+      document.getElementById("monthlyHabitSummary").textContent = `완료 ${doneTotal}/${totalSlots} (${pct}%)`;
+    }
+
     function renderMonthly() {
       const ym = document.getElementById("monthInput").value;
+      const selectedDate = document.getElementById("dateInput").value;
+      renderMonthlyCalendar(ym, selectedDate);
+
       const dates = getDatesSorted().filter(d => d.startsWith(ym + "-"));
 
       const tbody = document.getElementById("monthlyIndicatorsBody");
@@ -915,15 +1147,15 @@
       renderAll();
     }
 
+    function switchTab(v) {
+      document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.view === v));
+      document.getElementById("view-daily").style.display = v === "daily" ? "" : "none";
+      document.getElementById("view-weekly").style.display = v === "weekly" ? "" : "none";
+      document.getElementById("view-monthly").style.display = v === "monthly" ? "" : "none";
+    }
+
     document.querySelectorAll(".tab").forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        const v = btn.dataset.view;
-        document.getElementById("view-daily").style.display = v === "daily" ? "" : "none";
-        document.getElementById("view-weekly").style.display = v === "weekly" ? "" : "none";
-        document.getElementById("view-monthly").style.display = v === "monthly" ? "" : "none";
-      };
+      btn.onclick = () => switchTab(btn.dataset.view);
     });
 
     function setDailyDate(newYmd) {
