@@ -525,6 +525,14 @@
       { key: "VIX", label: "VIX", tag: "US", manual: false, market: "US" },
       { key: "FG", label: "Fear & Greed", tag: "SENT·수동", manual: true, market: "US" },
     ];
+    // CNN Fear & Greed 공식 구간 경계(0-25-45-55-75-100)
+    const CNN_FG_ZONES = [
+      { label: "EXTREME FEAR", min: 0, max: 25, fill: "#f4d3d3" },
+      { label: "FEAR", min: 25, max: 45, fill: "#fae3d9" },
+      { label: "NEUTRAL", min: 45, max: 55, fill: "#e5e7eb" },
+      { label: "GREED", min: 55, max: 75, fill: "#dcfce7" },
+      { label: "EXTREME GREED", min: 75, max: 100, fill: "#bbf7d0" },
+    ];
 
     let remoteRecords = {};
     let localState = loadLocal();
@@ -662,8 +670,8 @@
       if (score === null || Number.isNaN(score)) return "미입력";
       if (score < 25) return "EXTREME FEAR";
       if (score < 45) return "FEAR";
-      if (score <= 55) return "NEUTRAL";
-      if (score <= 75) return "GREED";
+      if (score < 55) return "NEUTRAL";
+      if (score < 75) return "GREED";
       return "EXTREME GREED";
     }
     function polarToCartesian(cx, cy, r, angleDeg) {
@@ -680,29 +688,29 @@
     }
     function buildCnnGaugeSvg(score) {
       const clamped = score === null ? null : Math.max(0, Math.min(100, Number(score)));
-      const zones = [
-        { label: "EXTREME FEAR", from: 180, to: 216, fill: "#f4d3d3", active: clamped !== null && clamped < 25 },
-        { label: "FEAR", from: 216, to: 252, fill: "#fae3d9", active: clamped !== null && clamped >= 25 && clamped < 45 },
-        { label: "NEUTRAL", from: 252, to: 288, fill: "#e5e7eb", active: clamped !== null && clamped >= 45 && clamped <= 55 },
-        { label: "GREED", from: 288, to: 324, fill: "#dcfce7", active: clamped !== null && clamped > 55 && clamped <= 75 },
-        { label: "EXTREME GREED", from: 324, to: 360, fill: "#bbf7d0", active: clamped !== null && clamped > 75 },
-      ];
-      const arcs = zones.map(z => {
-        const stroke = z.active ? "#111827" : "#cbd5e1";
-        const sw = z.active ? 2 : 1;
-        const mid = (z.from + z.to) / 2;
+      const arcs = CNN_FG_ZONES.map(z => {
+        const from = 180 + (z.min / 100) * 180;
+        const to = 180 + (z.max / 100) * 180;
+        const active = clamped !== null && (
+          z.max === 100
+            ? clamped >= z.min && clamped <= z.max
+            : clamped >= z.min && clamped < z.max
+        );
+        const stroke = active ? "#111827" : "#cbd5e1";
+        const sw = active ? 2 : 1;
+        const mid = (from + to) / 2;
         const tp = polarToCartesian(180, 155, 118, mid);
         return `
-          <path d="${describeArc(180, 155, 142, 92, z.from, z.to)}" fill="${z.fill}" stroke="${stroke}" stroke-width="${sw}" />
+          <path d="${describeArc(180, 155, 142, 92, from, to)}" fill="${z.fill}" stroke="${stroke}" stroke-width="${sw}" />
           <text x="${tp.x.toFixed(1)}" y="${tp.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle"
             font-size="8.5" font-weight="800" fill="#1f2937">${z.label}</text>
         `;
       }).join("");
 
-      const ticks = [0, 25, 50, 75, 100].map(t => {
+      const ticks = [0, 25, 45, 55, 75, 100].map(t => {
         const deg = 180 + (t / 100) * 180;
         const p = polarToCartesian(180, 155, 80, deg);
-        return `<text x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="9" fill="#64748b">${t}</text>`;
+        return `<text x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="8.5" fill="#64748b">${t}</text>`;
       }).join("");
 
       let needle = "";
